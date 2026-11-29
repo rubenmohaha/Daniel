@@ -536,7 +536,7 @@ class Container(unittest.TestCase):
         state = {}
         daniel_loop.one_waking(self.config(tmp), "I", state)
         record = calls(tmp)[0]
-        self.assertEqual(record["tools"], ["run", "remember", "recall"])
+        self.assertEqual(record["tools"], ["run", "remember", "recall", "delegate", "cease"])
         ran, wrote = record["results"]
         self.assertTrue(ran["isError"])
         self.assertIn("\n0\n", ran["content"][0]["text"])
