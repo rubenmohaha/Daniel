@@ -83,10 +83,10 @@ class WhatTheJournalSays(unittest.TestCase):
         actions.feed({"at": 20, "did": "run: cat /nothing [exit code 1]"})
         actions.feed({"at": 30, "did": "run: sleep 999 [stopped after the time limit of 300 seconds]"})
         actions.feed({"at": 40, "did": "remember: what-i-am"})
-        actions.feed({"at": 50, "did": "write: /self/try.py [exit code 0]"})
+        actions.feed({"at": 50, "did": "recall: what am I"})
         self.assertEqual([(a["tool"], a["text"], a["ok"]) for a in actions.all], [
             ("run", "ls /sys/class", True), ("run", "cat /nothing", False), ("run", "sleep 999", False),
-            ("remember", "what-i-am", True), ("write", "/self/try.py", True)])
+            ("remember", "what-i-am", True), ("recall", "what am I", True)])
 
     def test_the_places_an_action_touches_are_named_as_daniel_writes_them(self):
         self.assertEqual(view.places("cat /sys/class/input/event2/device/name | head; ls /proc; python3 /self/try.py"),
@@ -95,7 +95,7 @@ class WhatTheJournalSays(unittest.TestCase):
 
     def test_a_program_counts_as_reused_once_it_is_run_after_being_written(self):
         actions = view.Actions()
-        actions.feed({"at": 10, "did": "write: /self/try.py [exit code 0]"})
+        actions.feed({"at": 10, "did": "run: echo 'print(3)' | tee /self/try.py [exit code 0]"})
         actions.feed({"at": 20, "did": "run: cat > /opt/tools/say.py <<'EOF' ... [exit code 0]"})
         self.assertEqual(actions.all[-1]["reused"], 0)
         actions.feed({"at": 30, "did": "run: python3 /self/try.py --times 3 [exit code 0]"})
@@ -184,7 +184,7 @@ class Collected(unittest.TestCase):
         lines(os.path.join(self.mind, "journal"), [
             {"at": NOON - 6900, "did": "run: ls /sys/class [exit code 0]"},
             {"at": NOON - 500, "did": "run: cat /nothing [exit code 1]"},
-            {"at": NOON - 40, "did": "write: /self/try.py [exit code 0]"}])
+            {"at": NOON - 40, "did": "run: cat > /self/try.py <<'EOF' ... [exit code 0]"}])
         lines(os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl"), [
             said(NOON - 500, {"type": "thinking", "thinking": "I'm reading a file.", "signature": "x"}),
             said(NOON - 499, run("a", "cat /nothing"), usage={"input_tokens": 9000}),
@@ -211,7 +211,7 @@ class Collected(unittest.TestCase):
         self.assertEqual([name for name, _ in state["memories"]["strongest"]], ["my-programs", "what-i-am"])
         self.assertEqual(state["memories"]["count"], 2)
         self.assertEqual([action["text"] for action in state["actions"]],
-                         ["/self/try.py", "cat /nothing", "ls /sys/class"])
+                         ["cat > /self/try.py <<'EOF' ...", "cat /nothing", "ls /sys/class"])
         self.assertEqual(state["capacity"]["success"][-1], 67)
         self.assertEqual(state["loop"], "active")
 

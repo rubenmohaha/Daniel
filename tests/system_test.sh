@@ -93,7 +93,7 @@ losetup --detach "$loop"
 step "The loop wakes the mind, which acts in the container"
 install -D -m 755 "$HERE/fake_claude.py" "$MIND/.local/bin/claude"
 cat > "$MIND/replies" <<'REPLY'
-{"calls": [{"name": "run", "arguments": {"command": "hostname"}}, {"name": "remember", "arguments": {"name": "first waking", "text": "I woke once."}}, {"name": "write", "arguments": {"path": "/self/feel", "content": "#!/bin/sh\necho reserve: 12 of 100\n"}}, {"name": "run", "arguments": {"command": "chmod +x /self/feel"}}], "final": "I am here."}
+{"calls": [{"name": "run", "arguments": {"command": "hostname"}}, {"name": "remember", "arguments": {"name": "first waking", "text": "I woke once."}}, {"name": "run", "arguments": {"command": "{ echo '#!/bin/sh'; echo 'echo reserve: 12 of 100'; } > /self/feel"}}, {"name": "run", "arguments": {"command": "chmod +x /self/feel"}}], "final": "I am here."}
 REPLY
 chown -R daniel-mind "$MIND/.local" "$MIND/replies"
 sed -i 's/^DANIEL_MODEL=.*/DANIEL_MODEL=test-model-version/' /etc/daniel/daniel.env
@@ -112,18 +112,19 @@ assert state["loop"] == "active" and state["body"] == "active", (state["loop"], 
 assert state["today"]["actions"] >= 4, state["today"]
 assert state["now"]["state"] in ("acting", "waiting") and state["now"]["wakings_today"], state["now"]
 assert state["memories"]["strongest"][0][0] == "first waking", state["memories"]
-assert state["actions"][0]["tool"] in ("run", "write", "remember"), state["actions"]
+assert state["actions"][0]["tool"] in ("run", "remember"), state["actions"]
 PYTHON
 systemctl stop daniel-loop
 check "its tools acted in the container, and it was given back its last words, its latest actions, its memories and what it feels" python3 - "$MIND/record" <<'PYTHON'
 import json, sys
 first, second = [json.loads(line) for line in open(sys.argv[1])][:2]
 assert first["stdin"] == "Begin.", first["stdin"]
-assert first["tools"] == ["run", "write", "remember", "recall"], first["tools"]
+assert first["tools"] == ["run", "remember", "recall"], first["tools"]
 assert first["results"][0]["content"][0]["text"].startswith("daniel\n"), first["results"]
 assert first["results"][3]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][3]
 assert second["stdin"] == ("Your last words:\nI am here.\n\nYour latest actions:\nrun: hostname [exit code 0]\n"
-    "remember: first waking\nwrite: /self/feel [exit code 0]\nrun: chmod +x /self/feel [exit code 0]\n\n"
+    "remember: first waking\nrun: { echo '#!/bin/sh'; echo 'echo reserve: 12 of 100'; } > /self/feel [exit code 0]\n"
+    "run: chmod +x /self/feel [exit code 0]\n\n"
     "Your memories, the strongest first:\n[first waking]\nI woke once.\n\n"
     "You feel:\nreserve: 12 of 100"), second["stdin"]
 PYTHON
