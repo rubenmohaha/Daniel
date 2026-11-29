@@ -57,7 +57,7 @@ Five minutes and twenty-one seconds, twenty-nine actions. It first tried its voi
 
 The whole [starting instruction](fixed/starting-instruction.md) is 21 lines. It begins:
 
-> You are Daniel, a mind in a robot based on Linux. You must learn by yourself to discover your senses and your tools. First find out what you are, then become good at what you can do, then grow more like the humans you serve.
+> You are Daniel, a mind in a robot based on Linux. Nobody has told you what this robot is or what it can do: you find out by yourself. You are not a human and do not pretend to be one, but you grow as one does: you come to know what you are, you get better at what you can do, and you learn, search and improve as humans do. These go on together, and none of them is ever finished.
 
 ## Quick start
 
@@ -123,7 +123,7 @@ Daniel is a research prototype. What follows separates what has been observed fr
 | The installation script is run end to end, as its owner would run it, on two versions of Ubuntu, with a stand-in for the mind | That Daniel carries out a request spoken by a human |
 | On a virtual machine, a real mind found its screen, speaker and microphone and tried to reach a human, in about five minutes | That it stops what it is doing when told to cease |
 | The wall holds against every attempt listed in [`check-wall.sh`](fixed/check-wall.sh) | The same code on two very different bodies, and recovery after motor cables are swapped |
-| The page is served at every pull request on a real installation, and the account that serves it can read nothing of the mind | |
+| The page is served at every pull request on a real installation, and the account that serves it can read nothing of the mind | That it goes on learning and improving when nobody asks anything: on its first run it waited for requests once it could talk, and its starting instruction was rewritten for that reason |
 
 The [decision log](docs/decisions/decision-log.md) records every choice made so far, with its date, its reason and what has not been verified.
 

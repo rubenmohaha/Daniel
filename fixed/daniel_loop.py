@@ -64,6 +64,7 @@ RETRY_FIRST, RETRY_MAX = 60, 3600  # waiting when the mind or the body cannot be
 JOURNAL_LIMIT = 4000               # characters of its latest actions given back to the mind
 BODY_TOOLS = "mcp__body__run,mcp__body__write,mcp__body__remember,mcp__body__recall"
 REASONING = ["--thinking-display", "summarized"]  # a summary of the mind's reasoning is kept with its exchanges
+TOOL_SETTINGS = {"ENABLE_TOOL_SEARCH": "false"}   # the official tool then adds no tool of its own to the body's
 WAKE_PROGRAM = "/self/wake"        # in the container: written by Daniel, run between two wakings
 WAKINGS_ROOM = 200000              # bytes; the notes of the wakings are cut down to their latest half beyond twice this
 
@@ -113,7 +114,7 @@ def wake(cfg, instruction, message):
         command += REASONING
     try:
         done = subprocess.run(command, input=message, capture_output=True, text=True,
-                              cwd=workdir, timeout=SESSION_TIME_LIMIT)
+                              cwd=workdir, env={**os.environ, **TOOL_SETTINGS}, timeout=SESSION_TIME_LIMIT)
     except subprocess.TimeoutExpired:
         return None
     except OSError as error:
