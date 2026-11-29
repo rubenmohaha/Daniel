@@ -233,6 +233,15 @@ class Collected(unittest.TestCase):
             [NOON - 300, NOON - 200, "waiting"], [NOON - 200, NOON, "acting"]])
         self.assertEqual(state["now"]["wakings_today"], 3)
 
+    def test_the_exchanges_of_a_thought_handed_a_task_are_not_read_as_those_of_the_mind(self):
+        lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 600, "what": "woken"}])
+        mine = said(NOON - 500, {"type": "text", "text": "I hand this over."})
+        other = said(NOON - 400, {"type": "text", "text": "I am a thought at work."}, usage={"input_tokens": 9000})
+        mine["cwd"], other["cwd"] = os.path.join(self.mind, "workdir"), os.path.join(self.mind, "thoughts", "workdir")
+        lines(os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl"), [mine])
+        lines(os.path.join(self.mind, ".claude", "projects", "thoughts-workdir", "two.jsonl"), [other])
+        self.assertEqual([thought["text"] for thought in self.state()["thoughts"]], ["I hand this over."])
+
     def test_what_is_added_later_is_read_once(self):
         journal = os.path.join(self.mind, "journal")
         lines(journal, [{"at": NOON - 50, "did": "run: ls [exit code 0]"}])

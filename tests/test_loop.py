@@ -98,7 +98,7 @@ class Loop(unittest.TestCase):
         self.assertEqual(list(servers), ["body"])
         self.assertEqual(servers["body"]["env"]["DANIEL_STATE_DIR"], os.path.join(tmp, "mind"))
         self.assertEqual(argv[argv.index("--allowedTools") + 1],
-                         "mcp__body__run,mcp__body__remember,mcp__body__recall")
+                         "mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease")
         self.assertEqual(argv[argv.index("--system-prompt") + 1], "INSTRUCTION")
         self.assertEqual(os.path.realpath(calls(tmp)[0]["cwd"]),
                          os.path.realpath(os.path.join(tmp, "mind", "workdir")))
@@ -422,7 +422,7 @@ class BodyServer(unittest.TestCase):
                                  "params": {"protocolVersion": "2025-06-18"}})
         self.assertEqual(init["result"]["protocolVersion"], "2025-06-18")
         tools = daniel_body.handle({"id": 2, "method": "tools/list"})["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["run", "remember", "recall"])
+        self.assertEqual([t["name"] for t in tools], ["run", "remember", "recall", "delegate", "cease"])
         self.assertIn("error", daniel_body.handle({"id": 3, "method": "resources/list"}))
 
     def test_invalid_calls_are_refused_without_acting(self):

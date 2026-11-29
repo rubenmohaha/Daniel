@@ -124,7 +124,7 @@ check "its tools acted in the container, and it was given back its last words, i
 import json, sys
 first, second = [json.loads(line) for line in open(sys.argv[1])][:2]
 assert first["stdin"] == "Begin.", first["stdin"]
-assert first["tools"] == ["run", "remember", "recall"], first["tools"]
+assert first["tools"] == ["run", "remember", "recall", "delegate", "cease"], first["tools"]
 assert first["results"][0]["content"][0]["text"].startswith("daniel\n"), first["results"]
 assert first["results"][3]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][3]
 assert second["stdin"] == ("Your last words:\nI am here.\n\nYour latest actions:\nrun: hostname [exit code 0]\n"
@@ -133,6 +133,62 @@ assert second["stdin"] == ("Your last words:\nI am here.\n\nYour latest actions:
     "Your memories, the strongest first:\n[first waking]\nI woke once.\n\n"
     "You feel:\nreserve: 12 of 100"), second["stdin"]
 PYTHON
+step "The mind hands a task to a thought, which acts in the container while the mind goes on"
+cp "$MIND/replies" /tmp/daniel-replies
+cat > "$MIND/replies" <<'REPLY'
+{"calls": [{"name": "delegate", "arguments": {"task": "Write the name of this machine in /self/handed-over."}}, {"name": "run", "arguments": {"command": "for _ in $(seq 60); do [ -e /self/handed-over ] && break; sleep 1; done; cat /self/handed-over; sleep 5"}}, {"name": "run", "arguments": {"command": "sleep 10"}}], "final": "I am here."}
+REPLY
+cat > "$MIND/replies.thoughts" <<'REPLY'
+{"calls": [{"name": "run", "arguments": {"command": "hostname > /self/handed-over"}}], "final": "It is written: daniel."}
+REPLY
+chown daniel-mind "$MIND/replies" "$MIND/replies.thoughts"
+woken=$(wc -l < "$MIND/record")
+systemctl start daniel-loop
+check "the mind has ended a waking within two minutes" sh -c \
+    "for _ in \$(seq 120); do [ \$(wc -l < $MIND/record) -gt $woken ] && exit 0; sleep 1; done; exit 1"
+systemctl stop daniel-loop
+check "the thought acted while an action of the mind was running, and the mind was told what it found" \
+    python3 - "$MIND/record" "$woken" <<'PYTHON'
+import json, sys
+waking = json.loads(open(sys.argv[1]).read().splitlines()[int(sys.argv[2])])
+texts = [[part["text"] for part in result["content"]] for result in waking["results"]]
+assert texts[0] == ["Thought 1 is at work."], texts[0]
+assert texts[1][0].startswith("daniel\n"), texts[1]
+told = [text for parts in texts[1:] for text in parts if text.startswith("Your thoughts:")]
+assert told == ["Your thoughts:\nThought 1 has stopped. Its last words:\nIt is written: daniel."], texts
+PYTHON
+check "the thought was given its task, an instruction of its own, and two tools" python3 - "$MIND/record.thoughts" <<'PYTHON'
+import json, sys
+thought = json.loads(open(sys.argv[1]).readline())
+argv = thought["argv"]
+assert thought["stdin"] == "Write the name of this machine in /self/handed-over.", thought["stdin"]
+assert thought["tools"] == ["run", "recall"], thought["tools"]
+assert argv[argv.index("--system-prompt") + 1].startswith("You are a thought of Daniel"), argv
+assert argv[argv.index("--model") + 1] == "test-model-version", argv
+PYTHON
+check "its actions are noted apart from those of the mind" sh -c \
+    "grep -q 'run: hostname > /self/handed-over' $MIND/thoughts/1/journal && ! grep -q 'run: hostname > /self/handed-over' $MIND/journal \
+     && grep -q 'delegate: Write the name of this machine in /self/handed-over. \[thought 1\]' $MIND/journal"
+check "what the thoughts hold can be read by the mind account only" same \
+    "$(stat -c '%U %a' "$MIND")" "daniel-mind 700"
+# A thought does not outlive the loop: one that never stops is stopped with it. (The name is
+# written with brackets so that the search does not find the command that carries it.)
+echo '"HANG"' > "$MIND/replies.thoughts"
+cat > "$MIND/replies" <<'REPLY'
+{"calls": [{"name": "delegate", "arguments": {"task": "Watch what comes."}}, {"name": "run", "arguments": {"command": "sleep 20"}}], "final": "I am here."}
+REPLY
+systemctl start daniel-loop
+check "another thought is at work" sh -c \
+    "for _ in \$(seq 60); do pgrep -f 'daniel_thought[s].py' >/dev/null && exit 0; sleep 1; done; exit 1"
+systemctl stop daniel-loop
+check "once the loop is stopped, no thought is left at work" sh -c "! pgrep -f 'daniel_thought[s].py'"
+check "that thought is noted as cut, for the mind to be told" sh -c \
+    "grep -l '\"how\": \"cut\"' $MIND/thoughts/*/end.json"
+# The later steps find the mind as the first waking left it.
+cp /tmp/daniel-replies "$MIND/replies" && chown daniel-mind "$MIND/replies"
+rm -rf "$MIND/thoughts" "$MIND/replies.thoughts" "$MIND/record.thoughts"
+inside 'rm -f /self/handed-over'
+
 step "The page on which a human follows Daniel"
 check "the page is served on the robot's network" sh -c "curl -fsS http://127.0.0.1:8642/ | grep -q '<title>Daniel</title>'"
 check "once the loop is stopped, the page says so" python3 - <<'PYTHON'
