@@ -80,6 +80,7 @@ Ruben · version 0.1, 26 November 2026
 | D-62 | The starting instruction gives a direction with no finish line; the rule of D-52 is withdrawn | 29 Nov 2026 | In force |
 | D-63 | The official tool adds no tool of its own to the body's | 29 Nov 2026 | In force |
 | D-64 | The mind acts through one tool: the tool that wrote a file is withdrawn | 29 Nov 2026 | In force |
+| D-65 | A Daniel can be carried to another robot of the same kind: export and import | 29 Nov 2026 | In force |
 
 ## Entries
 
@@ -155,6 +156,7 @@ Ruben · version 0.1, 26 November 2026
 - **Reason:** Stated by Ruben on 28 November 2026 as the objective in the long term. It says for whom the standard of D-05 is meant, and does not replace it.
 - **Interpretation:** Ruben spoke of training one or several AIs. This is read in the sense the project already gives to learning: the model stays fixed (D-07), and what a mind has learned is what it has written, that is its memories, its programs and what it has installed. "Several" is read as several language models tried on the same robot, each from an empty state, and "deployed trained" as copying that written state to robots of the same make. These readings are mine and await Ruben's confirmation.
 - **Not designed:** A way to take out what a Daniel has learned and to put it into another robot, without the sign-in of its owner. A measure by which the best is chosen. What a copied memory is worth on a robot that differs from the first: the starting instruction lets nothing enter the description of the body unless it has been observed repeatedly, and a copied memory has not been observed on the new body.
+- **Status:** In force. Since D-65, a first way exists to take out what a Daniel has learned and to put it into another robot, without the sign-in of its owner. The two other points are not designed.
 
 ### The model
 
@@ -565,6 +567,20 @@ Ruben · version 0.1, 26 November 2026
 - **Replaces:** In part, D-42, under which a second tool wrote a file.
 - **Interpretation:** The withdrawal is my recommendation, which Ruben accepted. That the page of D-61 no longer reads actions made with `write`, and counts a program as written only when a command sends its output to a file, is my choice.
 - **Not verified:** Nothing has been tried on Daniel since. The count covers four wakings of one model: a weaker model may write a long file less reliably through a command than through a tool made for it. `recall` served once, since the four memories of the first run all come back whole at each waking; it becomes necessary when they no longer do.
+
+#### D-65. A Daniel can be carried to another robot of the same kind: export and import
+
+- **Date:** 29 November 2026.
+- **Decision:** The fixed part gains a command, `daniel-transfer.sh`, with two actions. `export` writes into one file what a Daniel has learned: its memories, its latest actions and its last words, its folder `/self`, and the folders its container keeps from one start to the next. `import` puts that file on another robot of the same kind, where Daniel is set up and has never woken. The sign-in of the owner, the official tool, the exchanges it stores, the notes of the loop and the configuration of the robot are never in the file.
+- **Reason:** Ruben asked on 29 November 2026 whether he could export his Daniel to another machine, and agreed that the two commands be written. This is a first part of the third step of D-59.
+- **Interpretation:** Ruben asked for the two commands; everything else is my choice and awaits his confirmation.
+  - The stored exchanges are left out: they are records for the humans who read them, kept next to the sign-in in a form that belongs to the official tool, and are never given back to the mind.
+  - A human stops the loop before either action, so that no waking is cut by a copy. The container is stopped for the time of the copy.
+  - Nothing is imported where a Daniel has already woken, and there is no command that removes a Daniel.
+  - Nothing is imported on a machine whose processor family differs, since what Daniel has installed would not run there.
+  - Nothing is said to Daniel of the move. Whether a move is something of the loop that Daniel should be told (D-45) is left to Ruben.
+  - The import only says so when the model set on the new robot is not the one with which Daniel learned.
+- **Not verified:** A transfer between two real machines, and a transfer of the Daniel of the first run. The system test exports a Daniel made with the stand-in for the mind, empties the same machine and imports it there. The size of the file and the time the copy takes for a real Daniel were not measured. What the memories of a Daniel are worth on a robot that differs from the first (D-59) is not addressed: a file is refused when the processor family differs, not when the devices do.
 
 ### Terminology
 

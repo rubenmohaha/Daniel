@@ -29,6 +29,11 @@ inside() { docker exec daniel-body sh -c "$1"; }
 not_inside() { ! inside "$1"; }
 same() { [ "$1" = "$2" ] || { echo "got: $1"; echo "expected: $2"; return 1; }; }
 restart_body() { systemctl restart daniel-body && inside true; }
+refused() {  # refused "words of the reason" command...: the command must fail, and say why
+    local reason=$1; shift
+    if "$@" >/tmp/daniel-refused.out 2>&1; then echo "it was not refused"; return 1; fi
+    grep -q "$reason" /tmp/daniel-refused.out || { cat /tmp/daniel-refused.out; return 1; }
+}
 
 step "Setup"
 check "setup.sh succeeds" sh -c "cd '$FIXED' && DANIEL_QUIET=1 sh setup.sh"
@@ -187,7 +192,7 @@ inside 'echo carried > /opt/carried; chown 1234:5678 /opt/carried; chmod 4750 /o
         mknod /opt/node c 1 3; mkdir -p /self/notes; echo "a note" > /self/notes/first'
 python3 -c "import os, struct; os.setxattr('$(in_volume opt carried)', 'security.capability', $CAPABILITY)"
 systemctl start daniel-loop
-check "a Daniel whose loop is running is not exported" sh -c "! sh $TRANSFER export $CARRIED"
+check "a Daniel whose loop is running is not exported" refused "The loop is running" sh "$TRANSFER" export "$CARRIED"
 systemctl stop daniel-loop
 for name in memories.json journal state.json; do cp "$MIND/$name" "/tmp/daniel-before-$name"; done
 check "it is exported once the loop is stopped" sh "$TRANSFER" export "$CARRIED"
@@ -197,7 +202,7 @@ check "what was exported says which kind of machine it comes from" sh -c \
     "tar -xzOf $CARRIED manifest | grep -qx 'machine: $(uname -m)'"
 check "the sign-in and the stored exchanges are not in it" sh -c \
     "! gzip -dc $CARRIED | grep -a -q -e THE-SIGN-IN-OF-THE-OWNER -e AN-EXCHANGE-KEPT-BY-THE-OFFICIAL-TOOL"
-check "nothing is imported where a Daniel has already woken" sh -c "! sh $TRANSFER import $CARRIED"
+check "nothing is imported where a Daniel has already woken" refused "has already woken" sh "$TRANSFER" import "$CARRIED"
 
 # This machine becomes another robot, newly set up: nothing of this Daniel is left on it.
 systemctl stop daniel-body
@@ -210,8 +215,10 @@ check "nothing of this Daniel is left on the new robot" sh -c \
 mkdir -p /tmp/daniel-other-kind
 printf 'format: 1\nmade: 2026-11-29\nmachine: another-kind\nmodel: test-model-version\n' > /tmp/daniel-other-kind/manifest
 tar -czf /tmp/daniel-other-kind.tar.gz -C /tmp/daniel-other-kind manifest
-check "what comes from another kind of machine is not imported" sh -c "! sh $TRANSFER import /tmp/daniel-other-kind.tar.gz"
-check "a file that was not exported from a Daniel is not imported" sh -c "! sh $TRANSFER import $HERE/system_test.sh"
+check "what comes from another kind of machine is not imported" refused "of another kind" \
+    sh "$TRANSFER" import /tmp/daniel-other-kind.tar.gz
+check "a file that was not exported from a Daniel is not imported" refused "was not exported from a Daniel" \
+    sh "$TRANSFER" import "$HERE/system_test.sh"
 check "a refused import leaves the container running and untouched" inside "[ ! -e /opt/carried ]"
 check "it is imported on the new robot" sh "$TRANSFER" import "$CARRIED"
 check "its container answers again after the import" inside true

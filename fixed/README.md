@@ -15,11 +15,12 @@ This folder contains everything the project writes for the first prototype, as d
 | [`daniel-loop.service`](daniel-loop.service) | Runs the loop under the mind account and restarts it after a crash or a power cut |
 | [`daniel.env.example`](daniel.env.example) | Configuration, including the pinned model version |
 | [`check-wall.sh`](check-wall.sh) | Checks from inside the container that the wall holds, by trying what Daniel must not be able to do |
+| [`daniel-transfer.sh`](daniel-transfer.sh) | Carries a Daniel to another robot of the same kind: exports what it has learned to a file, and imports that file on a robot newly set up |
 | [`daniel_view.py`](daniel_view.py) | The page on which a human follows Daniel: one program reads what the mind has recorded, another serves the page on the local network |
 | [`daniel-view.html`](daniel-view.html) | The page itself: one screen, drawn again every few seconds, without a button |
 | [`daniel-view-collect.service`](daniel-view-collect.service), [`daniel-view.service`](daniel-view.service) | Run the two programs of the page, each under its own account |
 
-The fixed part uses only Python 3 and its standard library, Docker, and the standard tools of a Linux system. The loop, the body's tools, the memories and the setup contain about 700 lines of code, comments excluded; the page adds about 700, half of them in the page itself.
+The fixed part uses only Python 3 and its standard library, Docker, and the standard tools of a Linux system. The loop, the body's tools, the memories and the setup contain about 700 lines of code, comments excluded; the page adds about 700, half of them in the page itself, and the transfer to another robot about 100.
 
 ## How it works
 
@@ -126,13 +127,40 @@ On the robot, without modifying anything:
 - `journalctl -u daniel-loop` shows when the mind or the container could not be reached;
 - `journalctl -u daniel-body` shows each start of the container.
 
+## Carrying Daniel to another robot
+
+What a Daniel has learned can be taken from one robot and put on another of the same kind, with [`daniel-transfer.sh`](daniel-transfer.sh), run as root.
+
+On the robot where Daniel has learned:
+
+```
+sudo systemctl stop daniel-loop
+sudo sh /opt/daniel/daniel-transfer.sh export daniel.tar.gz
+```
+
+On the other robot, once Daniel is set up there and its owner has signed in, and before the loop is started for the first time (the installation script asks before it starts Daniel: do not answer yes):
+
+```
+sudo sh /opt/daniel/daniel-transfer.sh import daniel.tar.gz
+sudo systemctl enable --now daniel-loop
+```
+
+- **What is carried:** the memories of the mind, its latest actions and its last words; Daniel's folder `/self`; and what it has installed, that is the folders its container keeps from one start to the next.
+- **What is not carried:** the sign-in of the owner, the official tool, the exchanges it stores, the notes of the loop and the configuration of the robot. The new robot is set up, and signed in to, by its own owner.
+- **The file holds everything Daniel has learned**, which may include what it has heard or seen. Only root can read it.
+- **The loop must be stopped first**, so that no waking is cut by the copy. The container is stopped for the time of the copy, so that nothing changes while it is read or written, and started again afterwards if it was running. The programs that Daniel had left running in it are stopped, as they are when the robot restarts.
+- **Nothing is imported where a Daniel has already woken**, nor on a machine of another kind (the processor family, as `uname -m` names it): what Daniel has installed was made for that kind of machine.
+- **Nothing is said to Daniel of the move.** Its memories describe the robot on which it learned. On a robot that differs from it, they are wrong, and nothing in the loop says so.
+- **The model.** The file records the model version with which Daniel learned, and the import says so when the new robot is set to another: with another model, another mind reads these memories.
+- **Not tried between two real machines.** The system test exports a Daniel made with the stand-in for the mind, empties the machine as if it were another robot newly set up, imports it and lets the loop wake the mind.
+
 ## Tests
 
 `python3 -m unittest discover tests` runs the tests. The mind is replaced by a stand-in ([`tests/fake_claude.py`](../tests/fake_claude.py)) that never contacts Anthropic. The tests that start a throwaway container are skipped when Docker is not available.
 
 The tests also run on Linux for every pull request, as root and with Docker, so that none is skipped there ([`tests.yml`](../.github/workflows/tests.yml)).
 
-The same workflow runs a system test, [`tests/system_test.sh`](../tests/system_test.sh), which sets Daniel up for real on a throwaway machine, with the stand-in for the mind: it runs `setup.sh` and `check-wall.sh`, restarts the container with a device added and then removed, lets the loop wake the mind under its service, reads the page while the loop runs and after it has stopped, checks that the account that serves the page can read nothing of the mind, and runs the installation script at a terminal of its own, typing what the owner types: the sign-in code, then the answer to the question asked before Daniel is started. It refuses to run anywhere else, since it creates an account, a container and services.
+The same workflow runs a system test, [`tests/system_test.sh`](../tests/system_test.sh), which sets Daniel up for real on a throwaway machine, with the stand-in for the mind: it runs `setup.sh` and `check-wall.sh`, restarts the container with a device added and then removed, lets the loop wake the mind under its service, reads the page while the loop runs and after it has stopped, checks that the account that serves the page can read nothing of the mind, exports a Daniel and imports it on the emptied machine, and runs the installation script at a terminal of its own, typing what the owner types: the sign-in code, then the answer to the question asked before Daniel is started. It refuses to run anywhere else, since it creates an account, a container and services.
 
 ## Choices made in this prototype
 
