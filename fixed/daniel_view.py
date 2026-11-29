@@ -146,13 +146,12 @@ class Actions:
         ok = not failed or failed.group(1) == "0"
         text = FAILED.sub("", text)
         new = None
-        if tool in ("run", "write"):
+        if tool == "run":
             touched = places(text)
             new = any(place not in self.seen for place in touched) if touched else None
             self.seen.update(touched)
-            targets = {text} if tool == "write" else set(WRITTEN.findall(text))
-            if tool == "run":
-                self.reused.update(path for path in paths(text) if path in self.written and path not in targets)
+            targets = set(WRITTEN.findall(text))
+            self.reused.update(path for path in paths(text) if path in self.written and path not in targets)
             self.written.update(targets - NOWHERE)
         self.all.append({"at": at, "tool": tool, "text": text, "ok": ok, "new": new, "reused": len(self.reused)})
 
@@ -359,7 +358,7 @@ class Collector:
             start, end = midnight(now, back), midnight(now, back - 1)
             inside = [[max(a, start), min(b, end), state] for a, b, state in spans if a < end and b > start]
             mine = [action for action in done if start <= action["at"] < end]
-            judged = [action for action in mine if action["tool"] in ("run", "write")]
+            judged = [action for action in mine if action["tool"] == "run"]
             placed = [action for action in judged if action["new"] is not None]
             before = [action for action in done if action["at"] < end]
             days.append({
@@ -389,7 +388,7 @@ class Collector:
 
         busy = {}
         for action in done:
-            if action["at"] >= now - 3600 and action["tool"] in ("run", "write"):
+            if action["at"] >= now - 3600 and action["tool"] == "run":
                 for place in places(action["text"]):
                     busy[place] = busy.get(place, 0) + 1
 

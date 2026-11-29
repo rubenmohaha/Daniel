@@ -92,14 +92,14 @@ The fixed part calls the official tool under the mind account, without a screen,
 
 - the pinned model version;
 - the tool's own capabilities to act on the machine switched off. If they were left on, the mind would act outside the container, under the mind account, and could reach the sign-in;
-- two tools of the fixed part instead, `run` and `write`, which run a command or write a file inside Daniel's container, and nowhere else.
+- one tool of the fixed part instead, `run`, which runs a command inside Daniel's container, and nowhere else. A second tool, which wrote a file there, was withdrawn (D-64).
 
 ### 3. The loop
 
 The loop is a short program that runs continuously. It wakes the mind again and again:
 
 1. It gives the mind the starting instruction, the last words the mind wrote before it last stopped, its latest actions, and the strongest of the memories it has chosen to keep. It does not give the time, which Daniel reads itself when it needs to, nor any signal for the instincts.
-2. The mind acts as long as it wishes with its two tools, inside its container, then stops.
+2. The mind acts as long as it wishes with this tool, inside its container, then stops.
 3. The loop keeps its last words. It then runs, inside the container and without calling the mind, the waking program that Daniel has written, if there is one, and wakes the mind when that program ends, with what it printed. Without such a program, it wakes the mind again at once.
 
 The mind sets its own pace, as the framing note requires: its waking program decides what wakes it, and waiting uses none of the subscription quota. It consults its records and its senses when it chooses, by running commands, rather than receiving everything at each waking. Anything that must outlast a waking has to be written by the mind itself: in its memory file, which is given back to it, or elsewhere in its container.

@@ -57,7 +57,7 @@ Ruben · version 0.1, 26 November 2026
 | D-39 | The starting instruction no longer mentions the sign-in | 26 Nov 2026 | Partly superseded by D-47 |
 | D-40 | Daniel obeys humans | 26 Nov 2026 | In force |
 | D-41 | Health replaces temperature; Daniel is free to use the robot to serve humans | 26 Nov 2026 | Partly superseded by D-62 |
-| D-42 | The mind acts through tools, without a reply format | 26 Nov 2026 | Partly superseded by D-46 and D-47 |
+| D-42 | The mind acts through tools, without a reply format | 26 Nov 2026 | Partly superseded by D-46, D-47 and D-64 |
 | D-43 | The starting instruction no longer defines a better version | 26 Nov 2026 | In force |
 | D-44 | The project is renamed Daniel | 26 Nov 2026 | In force |
 | D-45 | Nothing is said about the body; the truth is said about the mind | 27 Nov 2026 | In force |
@@ -79,6 +79,7 @@ Ruben · version 0.1, 26 November 2026
 | D-61 | A page on the local network shows Daniel's state, thoughts and progress, and only shows | 28 Nov 2026 | In force |
 | D-62 | The starting instruction gives a direction with no finish line; the rule of D-52 is withdrawn | 29 Nov 2026 | In force |
 | D-63 | The official tool adds no tool of its own to the body's | 29 Nov 2026 | In force |
+| D-64 | The mind acts through one tool: the tool that wrote a file is withdrawn | 29 Nov 2026 | In force |
 
 ## Entries
 
@@ -395,6 +396,7 @@ Ruben · version 0.1, 26 November 2026
 - **Decision:** The starting instruction no longer imposes a reply format. The mind acts through two tools of the fixed part, which run a command or write a file inside Daniel's container and nowhere else. Each waking lasts as long as the mind wishes; its last words are given back at the next waking.
 - **Reason:** Ruben saw no need to make the mind reply in a fixed format.
 - **Replaces:** The reply in JSON, with one action and a waiting time per turn.
+- **Status:** Partly superseded by D-46 and D-47, as their entries say, and by D-64: the tool that wrote a file is withdrawn. Acting through tools, without a reply format, stands.
 
 #### D-43. The starting instruction no longer defines a better version
 
@@ -553,6 +555,16 @@ Ruben · version 0.1, 26 November 2026
 - **Observed:** On 29 November 2026, with the unmodified tool (version 2.1.332) called by the loop's own function against a local stand-in for Anthropic's service. Without the setting, five tools are sent: the body's four and `DeferredToolPlaceholder`, described as "Reserved placeholder that keeps deferred tool loading active; never call this tool.", with no parameter. With the setting, the body's four are sent and nothing else.
 - **Interpretation:** Ruben asked what the tool was; removing it is my choice, announced to him, and awaits his confirmation.
 - **Not verified:** The setting with Anthropic's own service. Whether it lasts across versions of the tool. The tool still adds, in the same exchange, a sentence stating that the model is an agent built on Anthropic's Agent SDK and a description of its environment (working folder, platform, shell, version of the system, the name of the model and the date of the day); whether these can be removed was not examined.
+
+#### D-64. The mind acts through one tool: the tool that wrote a file is withdrawn
+
+- **Date:** 29 November 2026.
+- **Decision:** The body offers three tools instead of four: `run`, which runs a command inside Daniel's container, and `remember` and `recall`, which reach its memories. The tool `write`, which wrote a file in the container, is withdrawn. The starting instruction is unchanged: it never named this tool.
+- **Reason:** Ruben asked on 29 November 2026 whether the four tools were necessary. `write` did nothing that a command cannot do, and what the mind receives should hold nothing that is not needed (D-45, D-63). `run` is Daniel's only way to its body. `remember` and `recall` stay because the memories are held outside the container (D-53), where a command cannot reach.
+- **Observed:** In the exchanges stored by the official tool for the four wakings of the first run (28 November 2026): 116 calls to `run`, 14 to `remember`, 1 to `recall` and none to `write`; 25 of the commands given to `run` wrote a file themselves. On 29 November 2026, with the unmodified tool (version 2.1.332) called by the loop's own function against a local stand-in for Anthropic's service, three tools are sent and nothing else: `run`, `remember` and `recall`.
+- **Replaces:** In part, D-42, under which a second tool wrote a file.
+- **Interpretation:** The withdrawal is my recommendation, which Ruben accepted. That the page of D-61 no longer reads actions made with `write`, and counts a program as written only when a command sends its output to a file, is my choice.
+- **Not verified:** Nothing has been tried on Daniel since. The count covers four wakings of one model: a weaker model may write a long file less reliably through a command than through a tool made for it. `recall` served once, since the four memories of the first run all come back whole at each waking; it becomes necessary when they no longer do.
 
 ### Terminology
 

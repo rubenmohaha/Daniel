@@ -98,7 +98,7 @@ class Loop(unittest.TestCase):
         self.assertEqual(list(servers), ["body"])
         self.assertEqual(servers["body"]["env"]["DANIEL_STATE_DIR"], os.path.join(tmp, "mind"))
         self.assertEqual(argv[argv.index("--allowedTools") + 1],
-                         "mcp__body__run,mcp__body__write,mcp__body__remember,mcp__body__recall")
+                         "mcp__body__run,mcp__body__remember,mcp__body__recall")
         self.assertEqual(argv[argv.index("--system-prompt") + 1], "INSTRUCTION")
         self.assertEqual(os.path.realpath(calls(tmp)[0]["cwd"]),
                          os.path.realpath(os.path.join(tmp, "mind", "workdir")))
@@ -261,13 +261,13 @@ class Memory(unittest.TestCase):
         cfg = config(tmp)
         fake_mind(tmp, {"calls": [
             {"name": "run", "arguments": {"command": "echo hello; exit 3"}},
-            {"name": "write", "arguments": {"path": "/self/notes", "content": "a note\n"}},
+            {"name": "run", "arguments": {"command": "echo a note > /self/notes"}},
         ], "final": "done"}, "ok")
         state = {}
         daniel_loop.one_waking(cfg, "I", state)
         daniel_loop.one_waking(cfg, "I", state)
         self.assertEqual(received(tmp)[1], "Your last words:\ndone\n\nYour latest actions:\n"
-                         "run: echo hello; exit 3 [exit code 3]\nwrite: /self/notes [exit code 0]")
+                         "run: echo hello; exit 3 [exit code 3]\nrun: echo a note > /self/notes [exit code 0]")
 
     def test_the_latest_actions_come_back_even_when_the_waking_was_cut(self):
         tmp = tempfile.mkdtemp()
@@ -375,8 +375,8 @@ class Feeling(unittest.TestCase):
         put(self.home, "feel", "#!/bin/sh\necho 'reserve: 12 of 100'\n", program=True)
         ran = self.act()
         self.assertEqual([block["text"] for block in ran], ["done\n\n[exit code 0]", "You feel:\nreserve: 12 of 100"])
-        wrote = self.act("write", path="/self/notes", content="a note")
-        self.assertEqual(wrote[-1]["text"], "You feel:\nreserve: 12 of 100")
+        failed = self.act(command="exit 3")
+        self.assertEqual(failed[-1]["text"], "You feel:\nreserve: 12 of 100")
 
     def test_nothing_is_felt_without_a_program_or_when_it_prints_nothing(self):
         self.assertEqual(len(self.act()), 1)
@@ -422,11 +422,11 @@ class BodyServer(unittest.TestCase):
                                  "params": {"protocolVersion": "2025-06-18"}})
         self.assertEqual(init["result"]["protocolVersion"], "2025-06-18")
         tools = daniel_body.handle({"id": 2, "method": "tools/list"})["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["run", "write", "remember", "recall"])
+        self.assertEqual([t["name"] for t in tools], ["run", "remember", "recall"])
         self.assertIn("error", daniel_body.handle({"id": 3, "method": "resources/list"}))
 
     def test_invalid_calls_are_refused_without_acting(self):
-        for name, arguments in [("run", {}), ("run", {"command": " "}), ("write", {"path": "x"}),
+        for name, arguments in [("run", {}), ("run", {"command": " "}), ("write", {"path": "x", "content": "y"}),
                                 ("remember", {"name": "x"}), ("remember", {"name": " ", "text": "t"}),
                                 ("recall", {}), ("recall", {"about": " "}), ("delete", {"path": "x"})]:
             content, is_error = daniel_body.act(name, arguments, docker="/nonexistent")
@@ -531,13 +531,12 @@ class Container(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         fake_mind(tmp, {"calls": [
             {"name": "run", "arguments": {"command": "hostname; id -u; echo err >&2; exit 3"}},
-            {"name": "write", "arguments": {"path": "/self/notes/first.md",
-                                            "content": "a line; with $pecial `chars`\n"}},
+            {"name": "run", "arguments": {"command": "mkdir -p /self/notes && echo 'a $pecial line' > /self/notes/first.md"}},
         ], "final": "I have written my first note."})
         state = {}
         daniel_loop.one_waking(self.config(tmp), "I", state)
         record = calls(tmp)[0]
-        self.assertEqual(record["tools"], ["run", "write", "remember", "recall"])
+        self.assertEqual(record["tools"], ["run", "remember", "recall"])
         ran, wrote = record["results"]
         self.assertTrue(ran["isError"])
         self.assertIn("\n0\n", ran["content"][0]["text"])
@@ -545,7 +544,7 @@ class Container(unittest.TestCase):
         self.assertIn("[exit code 3]", ran["content"][0]["text"])
         self.assertFalse(wrote["isError"])
         with open(os.path.join(self.self_dir, "notes", "first.md")) as f:
-            self.assertEqual(f.read(), "a line; with $pecial `chars`\n")
+            self.assertEqual(f.read(), "a $pecial line\n")
         self.assertEqual(state["last_words"], "I have written my first note.")
 
     def test_the_waking_program_is_that_of_the_container(self):

@@ -3,11 +3,10 @@
 
 A small server, in the format the official tool `claude` uses for tools
 (MCP, JSON-RPC over standard input and output). The official tool starts it
-under the mind account. Two of its tools act, inside Daniel's container only,
+under the mind account. One of its tools acts, inside Daniel's container only,
 through `docker exec`:
 
-  run    run a shell command in the container
-  write  write a file in the container
+  run  run a shell command in the container
 
 Two others reach what the mind keeps from one waking to the next, which the
 loop holds outside the container (see daniel_memory.py):
@@ -61,15 +60,6 @@ TOOLS = [
             "type": "object",
             "properties": {"command": {"type": "string"}},
             "required": ["command"],
-        },
-    },
-    {
-        "name": "write",
-        "description": "Write a file, creating its folder if needed.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
-            "required": ["path", "content"],
         },
     },
     {
@@ -180,18 +170,13 @@ def act(name, arguments, container=None, docker=None, mind=None):
         except (OSError, ValueError) as error:
             return said(f"[your memories could not be reached: {error}]"), True
         return said(found), False
-    if name == "run" and given(arguments, "command"):
-        command = [docker, "exec", "-i", container,
-                   "timeout", "-k", "5", str(ACTION_TIME_LIMIT), "sh", "-c", arguments["command"]]
-        stdin, action = b"", "run: " + arguments["command"]
-    elif name == "write" and given(arguments, "path") and isinstance(arguments.get("content"), str):
-        command = [docker, "exec", "-i", container, "sh", "-c",
-                   'mkdir -p -- "$(dirname -- "$1")" && cat > "$1"', "sh", arguments["path"]]
-        stdin, action = arguments["content"].encode(), "write: " + arguments["path"]
-    else:
+    if name != "run" or not given(arguments, "command"):
         return said(f"invalid call to {name}"), True
+    command = [docker, "exec", "-i", container,
+               "timeout", "-k", "5", str(ACTION_TIME_LIMIT), "sh", "-c", arguments["command"]]
+    action = "run: " + arguments["command"]
     try:
-        done = subprocess.run(command, input=stdin, capture_output=True,
+        done = subprocess.run(command, input=b"", capture_output=True,
                               timeout=ACTION_TIME_LIMIT + 30)
     except subprocess.TimeoutExpired:
         outcome = f"[stopped after the time limit of {ACTION_TIME_LIMIT} seconds]"
@@ -200,7 +185,7 @@ def act(name, arguments, container=None, docker=None, mind=None):
         outcome = f"[the action could not be started: {error}]"
         return said(outcome + noted(mind, action, outcome)), True
     seen = []
-    kind = image_type(done.stdout) if name == "run" else None
+    kind = image_type(done.stdout)
     if kind and len(done.stdout) <= IMAGE_LIMIT:
         seen = [{"type": "image", "data": base64.b64encode(done.stdout).decode("ascii"), "mimeType": kind}]
         output = ""
@@ -210,7 +195,7 @@ def act(name, arguments, container=None, docker=None, mind=None):
     else:
         output = done.stdout.decode(errors="replace")
     output += done.stderr.decode(errors="replace")
-    if done.returncode == 124 and name == "run":
+    if done.returncode == 124:
         output += f"\n[stopped after the time limit of {ACTION_TIME_LIMIT} seconds]"
     outcome = f"[exit code {done.returncode}]"
     told = said(shorten(output + "\n" + outcome) + noted(mind, action, outcome))
