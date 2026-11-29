@@ -124,6 +124,7 @@ Daniel is a research prototype. What follows separates what has been observed fr
 | On a virtual machine, a real mind found its screen, speaker and microphone and tried to reach a human, in about five minutes | That it stops what it is doing when told to cease |
 | The wall holds against every attempt listed in [`check-wall.sh`](fixed/check-wall.sh) | The same code on two very different bodies, and recovery after motor cables are swapped |
 | The page is served at every pull request on a real installation, and the account that serves it can read nothing of the mind | That it goes on learning and improving when nobody asks anything: on its first run it waited for requests once it could talk, and its starting instruction was rewritten for that reason |
+| At every pull request, a Daniel made with a stand-in for the mind is exported, then imported on the emptied machine, and wakes there with what it had learned; the sign-in of its owner is never in the file | A Daniel carried between two real machines, and what its memories are worth on a robot that differs from the first |
 
 The [decision log](docs/decisions/decision-log.md) records every choice made so far, with its date, its reason and what has not been verified.
 
@@ -135,7 +136,7 @@ Daniel is meant, in the long term, for a firm that builds robots:
 2. **The best is kept.**
 3. **It is deployed on the other robots, with what it has learned**: its memories, its programs, what it has installed.
 
-The mind should be any language model, running locally or reached through an API. Today there is one way only, Anthropic's command-line tool, and none of the three steps exists yet.
+The mind should be any language model, running locally or reached through an API. Today there is one way only, Anthropic's command-line tool. Of the three steps, only a first part of the third exists: what a Daniel has learned can be [exported to a file and imported](fixed/README.md#carrying-daniel-to-another-robot) on another machine of the same kind. This has not been tried between two real machines.
 
 ## Documentation
 

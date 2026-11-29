@@ -29,6 +29,11 @@ inside() { docker exec daniel-body sh -c "$1"; }
 not_inside() { ! inside "$1"; }
 same() { [ "$1" = "$2" ] || { echo "got: $1"; echo "expected: $2"; return 1; }; }
 restart_body() { systemctl restart daniel-body && inside true; }
+refused() {  # refused "words of the reason" command...: the command must fail, and say why
+    local reason=$1; shift
+    if "$@" >/tmp/daniel-refused.out 2>&1; then echo "it was not refused"; return 1; fi
+    grep -q "$reason" /tmp/daniel-refused.out || { cat /tmp/daniel-refused.out; return 1; }
+}
 
 step "Setup"
 check "setup.sh succeeds" sh -c "cd '$FIXED' && DANIEL_QUIET=1 sh setup.sh"
@@ -173,6 +178,76 @@ check "the earlier container still exists, stopped for good" same \
     "$(docker container inspect --format '{{.State.Running}} {{.HostConfig.RestartPolicy.Name}}' daniel-body-old 2>&1)" "false no"
 check "what Daniel had installed in it is still there" sh -c \
     "docker cp daniel-body-old:/installed-by-daniel - | tar -xO | grep -q precious"
+
+step "A Daniel is carried to another robot"
+TRANSFER=/opt/daniel/daniel-transfer.sh
+CARRIED=/tmp/daniel-carried.tar.gz
+CAPABILITY='struct.pack("<5I", 0x02000001, 1 << 13, 0, 0, 0)'  # the right to open raw sockets, as Linux stores it on a file
+in_volume() { echo "$(docker volume inspect --format '{{.Mountpoint}}' "daniel-$1")/$2"; }
+# What must never leave the robot: the sign-in of its owner, and the exchanges kept by the official tool.
+install -d -o daniel-mind "$MIND/.claude/projects/workdir"
+echo THE-SIGN-IN-OF-THE-OWNER > "$MIND/.claude/.credentials.json"
+echo AN-EXCHANGE-KEPT-BY-THE-OFFICIAL-TOOL > "$MIND/.claude/projects/workdir/one.jsonl"
+inside 'echo carried > /opt/carried; chown 1234:5678 /opt/carried; chmod 4750 /opt/carried; ln -s carried /opt/link
+        mknod /opt/node c 1 3; mkdir -p /self/notes; echo "a note" > /self/notes/first'
+python3 -c "import os, struct; os.setxattr('$(in_volume opt carried)', 'security.capability', $CAPABILITY)"
+systemctl start daniel-loop
+check "a Daniel whose loop is running is not exported" refused "The loop is running" sh "$TRANSFER" export "$CARRIED"
+systemctl stop daniel-loop
+for name in memories.json journal state.json; do cp "$MIND/$name" "/tmp/daniel-before-$name"; done
+check "it is exported once the loop is stopped" sh "$TRANSFER" export "$CARRIED"
+check "its container answers again after the export" inside true
+check "only root can read what was exported" same "$(stat -c '%a %U' "$CARRIED")" "600 root"
+check "what was exported says which kind of machine it comes from" sh -c \
+    "tar -xzOf $CARRIED manifest | grep -qx 'machine: $(uname -m)'"
+check "the sign-in and the stored exchanges are not in it" sh -c \
+    "! gzip -dc $CARRIED | grep -a -q -e THE-SIGN-IN-OF-THE-OWNER -e AN-EXCHANGE-KEPT-BY-THE-OFFICIAL-TOOL"
+check "nothing is imported where a Daniel has already woken" refused "has already woken" sh "$TRANSFER" import "$CARRIED"
+
+# This machine becomes another robot, newly set up: nothing of this Daniel is left on it.
+systemctl stop daniel-body
+for folder in usr var etc opt root home srv; do docker volume rm "daniel-$folder" >/dev/null; done
+rm -rf /var/lib/daniel/self "$MIND/memories.json" "$MIND/journal" "$MIND/state.json"
+install -d -m 755 /var/lib/daniel/self
+systemctl start daniel-body
+check "nothing of this Daniel is left on the new robot" sh -c \
+    "! docker exec daniel-body sh -c '[ -e /opt/carried ] || [ -e /self/feel ] || [ -e /usr/local/kept ]'"
+mkdir -p /tmp/daniel-other-kind
+printf 'format: 1\nmade: 2026-11-29\nmachine: another-kind\nmodel: test-model-version\n' > /tmp/daniel-other-kind/manifest
+tar -czf /tmp/daniel-other-kind.tar.gz -C /tmp/daniel-other-kind manifest
+check "what comes from another kind of machine is not imported" refused "of another kind" \
+    sh "$TRANSFER" import /tmp/daniel-other-kind.tar.gz
+check "a file that was not exported from a Daniel is not imported" refused "was not exported from a Daniel" \
+    sh "$TRANSFER" import "$HERE/system_test.sh"
+check "a refused import leaves the container running and untouched" inside "[ ! -e /opt/carried ]"
+check "it is imported on the new robot" sh "$TRANSFER" import "$CARRIED"
+check "its container answers again after the import" inside true
+check "what it had installed is there, as it was" same \
+    "$(inside 'cat /opt/carried; stat -c "%a %u:%g" /opt/carried; readlink /opt/link; stat -c "%F %t:%T" /opt/node; cat /self/notes/first /usr/local/kept')" \
+    "$(printf 'carried\n4750 1234:5678\ncarried\ncharacter special file 1:3\na note\nx')"
+check "a program keeps the rights it had been given" python3 -c \
+    "import os, struct; assert os.getxattr('$(in_volume opt carried)', 'security.capability') == $CAPABILITY"
+check "its memories, its latest actions and its last words are those it had" sh -c \
+    "for name in memories.json journal state.json; do cmp $MIND/\$name /tmp/daniel-before-\$name || exit 1; done"
+check "they belong to the mind account, which alone can read them" same \
+    "$(stat -c '%U %a' "$MIND/memories.json" "$MIND/journal" "$MIND/state.json" | sort -u)" "daniel-mind 600"
+check "the sign-in of the new robot was not touched" same \
+    "$(cat "$MIND/.claude/.credentials.json")" THE-SIGN-IN-OF-THE-OWNER
+woken=$(wc -l < "$MIND/record")
+systemctl start daniel-loop
+check "on the new robot the mind wakes with what it had learned" python3 - "$MIND/record" "$woken" <<'PYTHON'
+import json, sys, time
+for _ in range(60):
+    lines = open(sys.argv[1]).read().splitlines()
+    if len(lines) > int(sys.argv[2]):
+        break
+    time.sleep(1)
+got = json.loads(lines[int(sys.argv[2])])["stdin"]
+assert got.startswith("Your last words:\nI am here.\n\nYour latest actions:\n"), got
+assert "\n\nYour memories, the strongest first:\n[first waking]\nI woke once." in got, got
+assert got.endswith("You feel:\nreserve: 12 of 100"), got
+PYTHON
+systemctl stop daniel-loop
 
 [ "$failures" = 0 ] || journalctl -u daniel-loop -u daniel-body -n 40 --no-pager
 
