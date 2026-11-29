@@ -23,6 +23,10 @@ What is read, in the mind's folder (see daniel_loop.py and daniel_memory.py):
                    mind, the summary of its reasoning, the size of the thread,
                    the time of each call and of each result
 
+The page shows the mind only. The thoughts it hands tasks to (see
+daniel_thoughts.py) are not shown yet: their exchanges and their actions are
+kept apart and left aside here.
+
 Configuration, read from the environment (see daniel.env.example):
 
   DANIEL_STATE_DIR     the mind's folder                   (default: /var/lib/daniel/mind)
@@ -45,6 +49,7 @@ import time
 
 import daniel_memory as memories
 from daniel_loop import THREAD_LIMIT
+from daniel_thoughts import WORKDIR as THOUGHTS_WORKDIR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -326,7 +331,9 @@ class Collector:
         for path in sorted(glob.glob(pattern), key=lambda found: (os.path.getmtime(found), found)):
             if path in self.tails or os.path.getmtime(path) >= now - KEPT:
                 for entry in entries(self.tails.setdefault(path, Tail(path))):
-                    self.exchanges.feed(entry, path)
+                    # The exchanges of a thought that the mind handed a task to are not those of the mind.
+                    if not (isinstance(entry, dict) and str(entry.get("cwd", "")).endswith(os.sep + THOUGHTS_WORKDIR)):
+                        self.exchanges.feed(entry, path)
         self.notes = [note for note in self.notes if note["at"] >= now - KEPT] or self.notes[-1:]
         self.actions.forget(now - KEPT)
         self.exchanges.forget(now - KEPT)

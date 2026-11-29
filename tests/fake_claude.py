@@ -14,6 +14,12 @@ final text.
 When FAKE_CLAUDE_REFUSES names an option, a call that carries it is refused as
 the official tool refuses an option it does not know, and noted apart.
 
+A call made for a thought of the mind (its tool server is given DANIEL_THOUGHT)
+is answered from a file of its own, named like the first one with `.thoughts`
+added, by the line that bears the number of the thought, and is recorded in a
+file of its own, named in the same way: thoughts work at the same time as the
+mind, and as each other.
+
 It also stands in for the sign-in, as far as the installation script uses it:
 `auth status` says whether a code has been received, and `auth login` asks for
 a code. Like the official tool, it asks on its own terminal, whatever it is
@@ -44,7 +50,12 @@ if argv[:1] == ["auth"]:
     else:
         print(json.dumps({"loggedIn": os.path.exists(signed_in)}, indent=2))
     sys.exit(0)
-record = os.environ["FAKE_CLAUDE_RECORD"]
+record, answers = os.environ["FAKE_CLAUDE_RECORD"], os.environ["FAKE_CLAUDE_REPLIES"]
+thought = None
+if "--mcp-config" in argv:
+    thought = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]["body"].get("env", {}).get("DANIEL_THOUGHT")
+if thought:
+    record, answers = record + ".thoughts", answers + ".thoughts"
 refused = os.environ.get("FAKE_CLAUDE_REFUSES")  # an option that this version of the tool does not know
 if refused and refused in argv:
     with open(record + ".refused", "a") as f:
@@ -52,9 +63,9 @@ if refused and refused in argv:
     sys.exit(f"error: unknown option '{refused}'")
 entry = {"argv": argv, "stdin": sys.stdin.read(), "cwd": os.getcwd(), "results": [],
          "settings": {name: os.environ.get(name) for name in ("ENABLE_TOOL_SEARCH",)}}
-with open(os.environ["FAKE_CLAUDE_REPLIES"]) as f:
+with open(answers) as f:
     replies = f.read().splitlines()
-calls = (sum(1 for _ in open(record)) if os.path.exists(record) else 0) + 1
+calls = int(thought) if thought else (sum(1 for _ in open(record)) if os.path.exists(record) else 0) + 1
 reply = json.loads(replies[min(calls, len(replies)) - 1])
 
 if isinstance(reply, dict):

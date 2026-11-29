@@ -81,6 +81,7 @@ Ruben · version 0.1, 26 November 2026
 | D-63 | The official tool adds no tool of its own to the body's | 29 Nov 2026 | In force |
 | D-64 | The mind acts through one tool: the tool that wrote a file is withdrawn | 29 Nov 2026 | In force |
 | D-65 | A Daniel can be carried to another robot of the same kind: export and import | 29 Nov 2026 | In force |
+| D-66 | The mind can hand tasks to thoughts of its own, which work while it goes on | 29 Nov 2026 | In force |
 
 ## Entries
 
@@ -581,6 +582,24 @@ Ruben · version 0.1, 26 November 2026
   - Nothing is said to Daniel of the move. Whether a move is something of the loop that Daniel should be told (D-45) is left to Ruben.
   - The import only says so when the model set on the new robot is not the one with which Daniel learned.
 - **Not verified:** A transfer between two real machines, and a transfer of the Daniel of the first run. The system test exports a Daniel made with the stand-in for the mind, empties the same machine and imports it there. The size of the file and the time the copy takes for a real Daniel were not measured. What the memories of a Daniel are worth on a robot that differs from the first (D-59) is not addressed: a file is refused when the processor family differs, not when the devices do.
+
+#### D-66. The mind can hand tasks to thoughts of its own, which work while it goes on
+
+- **Date:** 29 November 2026.
+- **Decision:** The mind is given two more tools. `delegate` hands a task to a thought: one more call to the same model through the official tool, started at once and not awaited, with an instruction of its own, the task as its message, and two tools, `run` and `recall`. `cease` stops a thought. The last words of a thought that has stopped are given to the mind after its next use of a tool, or at its next waking with the list of those still at work, by the same rule as what it feels. One line is added to the starting instruction, shown to Ruben beforehand with the descriptions of the two tools and the instruction of a thought.
+- **Reason:** Ruben asked on 29 November 2026 whether Daniel could think of several things at once under one pilot, as Hermes Agent and Claude Code do with their sub-agents, then stated what he wanted: Daniel "must be able to multiply and delegate its agents while it goes on piloting its body, like nerve endings, or reflexes". Before this, the mind had one thread: the official tool's own sub-agents are switched off with its other tools, and the container holds no sign-in. Daniel had built its reflexes by itself, as programs left running in its container, and could react to a call only between two of its actions.
+- **How it relates to D-45:** A thought is a fact of the mind and of the loop, which no experiment in the container could reveal: it is told. Nothing in the two texts describes the body.
+- **Interpretation:** Ruben approved the texts and left the rest to my judgment ("do as you see best, I trust you"). These choices are mine.
+  - One memory. A thought looks in the memories without strengthening them and cannot add one: what must last is kept by the mind, which alone decides what Daniel is. Its actions are noted in a journal of its own, so that the latest actions given back to the mind remain the mind's.
+  - No cascade. A thought hands nothing over in its turn.
+  - Three thoughts at a time, 60 minutes each, as two settings (`DANIEL_THOUGHTS`, `DANIEL_THOUGHT_MINUTES`). Ruben spoke of multiplying tenfold; three is where the bench starts, for its working memory and for the quota.
+  - A thought that ends while the mind is not awake does not wake it. The mind receives it at its next waking, and decides its own pace with `/self/wake` as before.
+  - A thought is not given the starting instruction. The instincts of growth have no end, and a task must have one: its instruction keeps the protections, obedience and the duty to say what was checked.
+  - The same model as the mind, so that a thought is a thought of this mind and not of another.
+  - The tool is ours rather than the official tool's own sub-agents: every word that the mind and its thoughts receive is then written here, and the mechanism does not depend on what one tool offers, which matters once the loop reaches another mind (D-60).
+  - The page that follows Daniel shows the mind only, for now; the tasks handed over are not carried to another robot (D-65), since the loop is stopped before an export and a thought ends with the loop.
+- **Observed:** With the unmodified official tool (version 2.1.332) run against a local stand-in for Anthropic's service: the mind is sent five tools and its thought two; the thought acted while an action of the mind was running, and its last words came back with the result of that action; the two calls ran at the same time under one account folder. The system test checks the same on a real installation with the stand-in for the mind, and that no thought is left when the loop is stopped.
+- **Not verified:** Any of this with a real mind: what Daniel hands over, whether it checks what comes back, and whether its thoughts get in each other's way in one body. What three calls at once cost in subscription quota, and whether the subscription slows them down. The working memory that each program of the official tool takes on the robot. Nothing keeps two thoughts from using the same device at the same moment.
 
 ### Terminology
 

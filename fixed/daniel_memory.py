@@ -104,8 +104,11 @@ def remember(mind, name, text, now=None):
     return ("kept, in place of what this name held" if known else "kept"), False
 
 
-def recall(mind, about, now=None):
-    """Look for the memories that hold the words of `about`. Those given whole grow stronger."""
+def recall(mind, about, now=None, stronger=True):
+    """Look for the memories that hold the words of `about`. Those given whole grow stronger,
+
+    unless `stronger` is false: a thought of the mind looks without changing anything.
+    """
     now = time.time() if now is None else now
     sought = set(re.findall(r"\w{3,}", about.lower()))
     store = load(mind)
@@ -118,9 +121,10 @@ def recall(mind, about, now=None):
     if not found:
         return "[nothing comes back]"
     names = [name for _, _, name in sorted(found, reverse=True)]
-    for name in names[:FOUND]:
-        use(store[name], now)
-    save(mind, store)
+    if stronger:
+        for name in names[:FOUND]:
+            use(store[name], now)
+        save(mind, store)
     text = "\n\n".join(whole(name, store[name]) for name in names[:FOUND])
     if names[FOUND:]:
         text += "\n\nBy name only: " + "; ".join(names[FOUND:FOUND + 20])
