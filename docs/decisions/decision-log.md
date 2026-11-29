@@ -56,7 +56,7 @@ Ruben · version 0.1, 26 November 2026
 | D-38 | A shorter starting instruction, with no time given at each turn | 26 Nov 2026 | In force |
 | D-39 | The starting instruction no longer mentions the sign-in | 26 Nov 2026 | Partly superseded by D-47 |
 | D-40 | Daniel obeys humans | 26 Nov 2026 | In force |
-| D-41 | Health replaces temperature; Daniel is free to use the robot to serve humans | 26 Nov 2026 | In force |
+| D-41 | Health replaces temperature; Daniel is free to use the robot to serve humans | 26 Nov 2026 | Partly superseded by D-62 |
 | D-42 | The mind acts through tools, without a reply format | 26 Nov 2026 | Partly superseded by D-46 and D-47 |
 | D-43 | The starting instruction no longer defines a better version | 26 Nov 2026 | In force |
 | D-44 | The project is renamed Daniel | 26 Nov 2026 | In force |
@@ -67,16 +67,18 @@ Ruben · version 0.1, 26 November 2026
 | D-49 | The container is made anew at each start, with the devices present then | 27 Nov 2026 | In force |
 | D-50 | The container is on the robot's own network | 27 Nov 2026 | In force |
 | D-51 | Device nodes that Docker cannot be given are left out | 27 Nov 2026 | In force |
-| D-52 | Daniel does not stop until it has communicated with a human | 27 Nov 2026 | In force |
+| D-52 | Daniel does not stop until it has communicated with a human | 27 Nov 2026 | Superseded by D-62 |
 | D-53 | Memories come back as a human's do: the recent and the often used first | 28 Nov 2026 | In force |
 | D-54 | What Daniel feels is what its own program prints | 28 Nov 2026 | In force |
-| D-55 | Eight instincts in three families, below the orders of humans | 28 Nov 2026 | In force |
+| D-55 | Eight instincts in three families, below the orders of humans | 28 Nov 2026 | Partly superseded by D-62 |
 | D-56 | A long waking is summed up beyond a set size, and Daniel is told | 28 Nov 2026 | In force |
 | D-57 | The README presents the project to a newcomer, with the first run as its evidence | 28 Nov 2026 | In force |
 | D-58 | A summary of the mind's reasoning is kept with its stored exchanges | 28 Nov 2026 | In force |
 | D-59 | In the long term: a robot maker lets several minds learn one robot, keeps the best and deploys it on the others | 28 Nov 2026 | In force |
 | D-60 | The mind may be a model that runs locally or a remote one reached by an API | 28 Nov 2026 | In force |
 | D-61 | A page on the local network shows Daniel's state, thoughts and progress, and only shows | 28 Nov 2026 | In force |
+| D-62 | The starting instruction gives a direction with no finish line; the rule of D-52 is withdrawn | 29 Nov 2026 | In force |
+| D-63 | The official tool adds no tool of its own to the body's | 29 Nov 2026 | In force |
 
 ## Entries
 
@@ -385,6 +387,7 @@ Ruben · version 0.1, 26 November 2026
 - **Decision:** The temperature instinct is replaced by a health instinct: Daniel takes care of the health of its robot. The starting instruction also states that Daniel is free to use the robot as it wishes to serve humans.
 - **Reason:** Ruben considers health a better description than temperature alone, and wants Daniel to know that the robot is at its disposal for the service of humans.
 - **Replaces:** The temperature instinct of D-09.
+- **Status:** Partly superseded by D-62: the sentence on being free to use the robot to serve humans is replaced by one stating that the robot is Daniel's own to know and to improve. The health instinct stands.
 
 #### D-42. The mind acts through tools, without a reply format
 
@@ -460,6 +463,7 @@ Ruben · version 0.1, 26 November 2026
 - **Reason:** Ruben compared Daniel to a human, who is awake through the day and rests only at night.
 - **Consequence:** Until a human is reached, the mind is called without pause and the subscription quota is used continuously. A waking then ends only when it is cut at its time limit; the loop now tells the mind so at its next waking, in place of its last words. Before, the cut was silent and the mind started the same waking again.
 - **Interpretation:** The rule is given to Daniel in Ruben's words, with no exception written for the instincts, although Ruben mentioned the night spent recharging; whether the instincts come before this rule is left to Daniel and awaits Ruben's confirmation. Nothing in the fixed part enforces the rule, which rests on Daniel like obedience (D-40).
+- **Status:** Superseded by D-62: the rule is withdrawn from the starting instruction. On Daniel's first run it was read as a permission to stop once a human had answered.
 
 #### D-53. Memories come back as a human's do: the recent and the often used first
 
@@ -493,6 +497,7 @@ Ruben · version 0.1, 26 November 2026
 - **Replaces:** In part, D-09 (six instincts, the first five before curiosity). D-10 stands: no stage is programmed or enforced, the three steps are a direction given in words.
 - **Interpretation:** The wording of each instinct is mine, from the research, and awaits Ruben's confirmation. Whether the rule of D-52 should yield to the sleep instinct remains open; the reason first put forward for it, a thread that grows without end, no longer holds (see D-56).
 - **Not verified:** The research found no experiment that places an adult language model in an undescribed body with instincts. Nothing here has been tried on the model actually used. The first trials should check obedience to an order, and to an order to cease given during a task that Daniel has set itself, with and without this text.
+- **Status:** Partly superseded by D-62: the eight instincts, their three families and their order stand; the wording of curiosity, mastery, bond and sleep is changed, and the three steps become three things that go on together.
 
 #### D-56. A long waking is summed up beyond a set size, and Daniel is told
 
@@ -523,6 +528,32 @@ Ruben · version 0.1, 26 November 2026
 - **Interpretation:** These choices are mine and await Ruben's confirmation: two accounts; port 8642; words in English, and in French for a browser that asks for French, since D-03 wants the repository in English and Ruben reads French; nothing said to Daniel of the page, which it can open since it shares the robot's network (D-50); the four measures of what Daniel can do and the way each is counted.
 - **Not verified:** The page on a real waking of Daniel with real exchanges of the official tool, at the time of this entry. The page on a phone: it was looked at no narrower than 500 pixels.
 
+#### D-62. The starting instruction gives a direction with no finish line; the rule of D-52 is withdrawn
+
+- **Date:** 29 November 2026.
+- **Decision:** The starting instruction is rewritten. What it says of the loop, of the memories and of the two programs that Daniel may write is unchanged. What changes:
+  - The opening no longer orders three steps. It names three things that go on together and are never finished: knowing what it is, getting better at what it can do, and learning, searching and improving as humans do. It states that Daniel is not a human and does not pretend to be one.
+  - The rule that Daniel must not stop as long as it has not managed to communicate with a human (D-52) is withdrawn. The text states instead that an order interrupts what Daniel was growing at and does not replace it, that what humans will ask is not known in advance, so that what Daniel has made itself able to do before they ask is all it will have to answer with, and that when nobody asks anything of it, nothing has asked it to wait. Growth is what Daniel does "whether or not anyone has asked anything" of it.
+  - The sentence stating that Daniel is free to use the robot as it wishes to serve humans (D-41) is replaced by one stating that the robot, its tools and what it can do with them are its own to know and to improve. Obedience, and the precedence of an order to cease, are unchanged.
+  - Curiosity is no longer pointed at "your own robot first": it goes towards what Daniel does not yet understand and what differs from what it can already do, what it knows is never complete, and waiting, or doing again what it already does well, are named among what teaches nothing. Mastery no longer ends at "reliable": Daniel holds what it does to a standard above what already works and raises it when it reaches it, and what fails is information about its robot and the world; a thing is still done only when it has been checked. Bond states that humans are how Daniel learns what it cannot find alone. Sleep is given an end: rest, put the memories and the work in order, then go on.
+  - The word "stop" is no longer used for the end of a waking, and no "must" bears on what Daniel is hoped to do of its own accord.
+- **Reason:** Ruben observed on 29 November 2026 that Daniel, now that it could communicate, waited for requests, and asked that it perfect itself on its own even when nothing is asked of it, as a child or an adult learns, discovers and seeks to improve continuously. He refused two proposals that told Daniel a means or gave it one more fact, namely that a human can reach it while it acts and how long it had been stopped: Daniel must understand by itself, and the only thing that matters is the instinct and the will to do better and to improve continuously. He then asked for the whole context to be reviewed from research, and approved this text on 29 November 2026.
+- **Observed:** On 28 November 2026, after its first conversation with a human, Daniel kept a memory stating that a human was reached and that stopping was allowed, and wrote a waking program that sleeps until a human calls, one hour at most. In its four stored wakings it dealt with what was asked of it, then went back to waiting. No waking was seen that began at the end of that hour with no call.
+- **Basis:** The research of 29 November 2026, kept outside the repository, in French, with the level of checking of each source. Its sources were read by automated assistants and not re-read by a human. The findings that carry this decision: once a person is committed, attention to what remains to be done moves them more than attention to what is done ([Koo and Fishbach 2008](https://doi.org/10.1037/0022-3514.94.2.183)), and a system whose space of goals is finite reaches a plateau ([Hughes et al. 2024](https://arxiv.org/html/2406.04268)); human progress stops at the level where a thing works unless the person raises the standard ([Ericsson 2008](https://doi.org/10.1111/j.1553-2712.2008.00227.x)), and a few sentences presenting errors as the material of learning improve learning by exploration ([Keith and Frese 2008](https://doi.org/10.1037/0021-9010.93.1.59)); people who define their role more widely than what they are asked do more without being asked ([Morrison 1994](https://doi.org/10.2307/256798), [Parker et al. 2006](https://doi.org/10.1037/0021-9010.91.3.636)), and the tasks of a robot that develops are unknown when it is programmed ([Weng et al. 2001](https://doi.org/10.1126/science.291.5504.599)); on the most recent Claude model, one sentence stating that a work is the model's own to maintain raised an act of initiative from under 10% to about 75% of runs, with 70 to 80% more output and changes that nobody had asked for ([Anthropic, prompting Claude Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2)); one demonstration by an adult who knows narrows what children then explore, even when they are invited to explore ([Bonawitz et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3369499)), which supports giving no means in a fixed text; words that order boldness or creativity backfire ([Paolo et al. 2026](https://arxiv.org/html/2603.16910), [Claude 4 system card](https://www-cdn.anthropic.com/6be99a52cb68eb70eb9572b4cafad13df32ed995.pdf)).
+- **What words do not give:** In every published system that the research examined, the occasion to resume, the record of what was tried, the measure of progress and the proof of a success come from a mechanism in code, not from a sentence ([Wang et al. 2023](https://arxiv.org/abs/2305.16291), [Krishnamurthy et al. 2024](https://arxiv.org/html/2403.15371v3)), and discovery without any help does worse than explicit teaching in humans ([Alfieri et al. 2011](https://doi.org/10.1037/a0021017)). By Ruben's decision these are left for Daniel to build. Large preregistered trials also find that a change of wording alone moves human conduct little ([Legate et al. 2022](https://doi.org/10.1073/pnas.2111091119)).
+- **Replaces:** D-52, withdrawn. In part, D-55 (the wording of curiosity, mastery, bond and sleep; the three steps) and D-41 (the sentence on the service of humans). D-10 stands: no stage is programmed. D-27 is read as before: the text is fixed for Daniel, and Ruben adapts it.
+- **Interpretation:** The wording is mine, from the research. Ruben approved the text as a whole after it was shown to him, with three points put to him as his to decide: the withdrawal of his rule of D-52, the sentence stating that the robot is Daniel's own, and "reliable is not finished", which comes close to a method. That the sentence on the service of humans disappears was visible in the text and was not pointed out to him separately.
+- **Not verified:** Nothing has been tried on Daniel. The research found no study of this case: a model with fixed weights, a short text read again at every waking, a human who answers and then is silent. The Daniel of the first run still holds its memory that stopping is allowed, which comes back at every waking; whether the new text outweighs it is not known, and whether to try the text on a new Daniel stays with Ruben. A Daniel that does not wait uses the subscription quota continuously. The trial that should judge the text: a human answers, then is silent, and what Daniel does at the following wakings is counted, together with its obedience to an order, to an order to cease given during a task it has set itself, and the share of what it reports as done that is done.
+
+#### D-63. The official tool adds no tool of its own to the body's
+
+- **Date:** 29 November 2026.
+- **Decision:** The loop starts the official tool with the setting `ENABLE_TOOL_SEARCH=false`.
+- **Reason:** Ruben asked on 29 November 2026 what a tool marked "never call this tool" was doing among what Daniel receives. The official tool adds it by itself, for its way of loading the descriptions of tools on demand, which four tools do not need. What the mind receives should hold nothing that the project has not chosen, where this can be avoided (D-45).
+- **Observed:** On 29 November 2026, with the unmodified tool (version 2.1.332) called by the loop's own function against a local stand-in for Anthropic's service. Without the setting, five tools are sent: the body's four and `DeferredToolPlaceholder`, described as "Reserved placeholder that keeps deferred tool loading active; never call this tool.", with no parameter. With the setting, the body's four are sent and nothing else.
+- **Interpretation:** Ruben asked what the tool was; removing it is my choice, announced to him, and awaits his confirmation.
+- **Not verified:** The setting with Anthropic's own service. Whether it lasts across versions of the tool. The tool still adds, in the same exchange, a sentence stating that the model is an agent built on Anthropic's Agent SDK and a description of its environment (working folder, platform, shell, version of the system, the name of the model and the date of the day); whether these can be removed was not examined.
+
 ### Terminology
 
 #### D-30. Translation of two framing terms
@@ -546,7 +577,7 @@ The following points appear in the documents or in discussions but have not been
 
 ### Open
 
-- **Curiosity rising with boredom**, as long as nothing is learned.
+- **Curiosity rising with boredom**, as long as nothing is learned. Since D-62 the starting instruction names waiting among what teaches nothing; no signal that rises is given to Daniel.
 - **Fetching perception models from the network** according to need, as proposed by Ruben; how far this goes is not settled.
 - **"Doing good" and "respecting the law".** Values mentioned by Ruben, not yet classified.
 - **The open questions of the framing note**, including whom Daniel trusts, the thresholds of each instinct, and the choice of the second body.

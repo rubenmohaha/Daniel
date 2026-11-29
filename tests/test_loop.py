@@ -117,6 +117,12 @@ class Loop(unittest.TestCase):
         argv = calls(tmp)[0]["argv"]
         self.assertEqual(argv[argv.index("--thinking-display") + 1], "summarized")
 
+    def test_the_official_tool_is_told_to_add_no_tool_of_its_own_to_those_of_the_body(self):
+        tmp = tempfile.mkdtemp()
+        fake_mind(tmp, "hello")
+        daniel_loop.one_waking(config(tmp), "INSTRUCTION", {})
+        self.assertEqual(calls(tmp)[0]["settings"]["ENABLE_TOOL_SEARCH"], "false")
+
     def test_a_tool_that_does_not_know_that_option_still_wakes_the_mind(self):
         tmp = tempfile.mkdtemp()
         fake_mind(tmp, "first words", "second words")

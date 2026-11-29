@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Stand-in for the official tool, for tests only. It never contacts Anthropic.
 
-It records its arguments and the message it receives. Each line of the file
+It records its arguments, the message it receives and the settings it is
+started with. Each line of the file
 named by FAKE_CLAUDE_REPLIES describes one waking, as JSON: either the text of
 the mind's last words, "FAIL" to simulate an unreachable mind, "HANG" to
 simulate a mind that does not stop, or an object
@@ -49,7 +50,8 @@ if refused and refused in argv:
     with open(record + ".refused", "a") as f:
         f.write(json.dumps(argv) + "\n")
     sys.exit(f"error: unknown option '{refused}'")
-entry = {"argv": argv, "stdin": sys.stdin.read(), "cwd": os.getcwd(), "results": []}
+entry = {"argv": argv, "stdin": sys.stdin.read(), "cwd": os.getcwd(), "results": [],
+         "settings": {name: os.environ.get(name) for name in ("ENABLE_TOOL_SEARCH",)}}
 with open(os.environ["FAKE_CLAUDE_REPLIES"]) as f:
     replies = f.read().splitlines()
 calls = (sum(1 for _ in open(record)) if os.path.exists(record) else 0) + 1

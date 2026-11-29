@@ -166,10 +166,10 @@ The project writes none of this. No example or template is provided in advance, 
 
 The mind needs a first text, read at every waking, telling it what it is and where it stands. Its current text is [`fixed/starting-instruction.md`](../../fixed/starting-instruction.md). Decided by Ruben on 26 November 2026, it is kept as short as possible: it names no part of the body, does not mention the clock beyond what Daniel needs, and leaves to Daniel whatever it can find by itself. It states:
 
-- that Daniel is a mind in a robot based on Linux, which must learn by itself to discover its senses and its tools, and the direction it is given: find out what it is, become good at what it can do, grow more like the humans it serves;
+- that Daniel is a mind in a robot based on Linux, that nobody has told it what this robot is or what it can do, that it is not a human and does not pretend to be one, and the direction it is given, in three things that go on together and are never finished: to know what it is, to get better at what it can do, and to learn, search and improve as humans do;
 - where it acts, what it cannot change, how its memories work, what it is given back at each waking, that a long waking is summed up without it, what wakes it, and how it comes to feel something;
-- that it is free to use the robot as it wishes to serve humans, and obeys them, an order coming before its instincts and an order to cease before everything else;
-- that it must not stop as long as it has not managed to communicate with a human;
+- that the robot, its tools and what it can do with them are its own to know and to improve, and that it obeys humans, an order coming before its instincts and an order to cease before everything else;
+- that an order interrupts what it was growing at and does not replace it, and that when nobody asks anything of it, nothing has asked it to wait (since 29 November 2026, in place of the rule that it must not stop as long as it had not managed to communicate with a human; see D-62);
 - the eight instincts, described by what Daniel must do, and what they are for;
 - that nothing enters its body description without repeated observation.
 
