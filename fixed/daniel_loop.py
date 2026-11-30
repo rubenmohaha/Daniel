@@ -44,8 +44,8 @@ The loop keeps the mind's last words, its memories, the journal of its
 actions, and what the waking program printed until the mind has received it,
 so that a restart resumes where it stopped. It also notes each time it starts,
 each time the mind is woken, stops or is cut, and each time the mind or the
-body cannot be reached: the page on which a human follows Daniel is drawn
-from these notes (see daniel_view.py).
+body cannot be reached, with the model that the mind is: the page on which a
+human follows Daniel is drawn from these notes (see daniel_view.py).
 
 Configuration, read from the environment (see daniel.env.example):
 
@@ -274,9 +274,12 @@ def waking_message(last_words, actions, kept, printed, felt, handed_over=None, l
     return "\n\n".join(parts) or "Begin."
 
 
-def note(cfg, what, why=""):
-    """Note that the loop has started, that the mind was woken, has stopped or was cut, or that it could not be reached."""
-    entry = {"at": time.time(), "what": what, **({"why": why[:200]} if why else {})}
+def note(cfg, what, why="", **more):
+    """Note that the loop has started, that the mind was woken, has stopped or was cut, or that it could not be reached.
+
+    When it starts and when it wakes the mind, the loop also notes which model the mind is.
+    """
+    entry = {"at": time.time(), "what": what, **({"why": why[:200]} if why else {}), **more}
     path = os.path.join(cfg.state_dir, "wakings")
     try:
         os.makedirs(cfg.state_dir, exist_ok=True)
@@ -323,7 +326,7 @@ def one_waking(cfg, instruction, state):
         message = waking_message(state.get("last_words"), back(cfg, memories.latest, JOURNAL_LIMIT),
                                  back(cfg, memories.waking, OUTPUT_LIMIT), state["printed"],
                                  feel(cfg.container, cfg.docker), handed_over, levels.told(cfg.state_dir))
-        note(cfg, "woken")
+        note(cfg, "woken", model=cfg.model)
         words = wake(cfg, instruction, message)
         levels.heard(cfg.state_dir)
     except RuntimeError as error:
@@ -342,7 +345,7 @@ def main():
     with open(cfg.instruction) as f:
         instruction = f.read()
     state = load_state(cfg)
-    note(cfg, "started")
+    note(cfg, "started", model=cfg.model)
     retry = RETRY_FIRST
     while True:
         try:

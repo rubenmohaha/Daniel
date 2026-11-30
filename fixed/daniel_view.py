@@ -16,16 +16,20 @@ by the names Daniel writes.
 
 What is read, in the mind's folder (see daniel_loop.py and daniel_memory.py):
 
-  wakings          when the loop started, woke the mind, and what came of it
+  wakings          when the loop started, woke the mind, and what came of it,
+                   with the model that the mind is
   journal          each action of the mind, with its outcome
   memories.json    the memories and their uses
+  level.json       the level of thought that the mind has set
+  thoughts/        the thoughts that the mind handed tasks to: when each was
+                   started and ended, its model, its level and its actions
   .claude/projects the exchanges stored by the official tool: the words of the
                    mind, the summary of its reasoning, the size of the thread,
                    the time of each call and of each result
 
-The page shows the mind only. The thoughts it hands tasks to (see
-daniel_thoughts.py) are not shown yet: their exchanges and their actions are
-kept apart and left aside here.
+Of the thoughts that the mind hands tasks to (see daniel_thoughts.py), the
+page shows how many are at work, as which model and at which level, and when
+each acted. What they say and their exchanges are kept apart and left aside.
 
 Configuration, read from the environment (see daniel.env.example):
 
@@ -33,6 +37,7 @@ Configuration, read from the environment (see daniel.env.example):
   DANIEL_VIEW_DIR      where the state is written          (default: /var/lib/daniel/view)
   DANIEL_VIEW_ADDRESS  address the page is served on       (default: all the addresses of the robot)
   DANIEL_VIEW_PORT     port the page is served on          (default: 8642)
+  DANIEL_THOUGHTS      thoughts at work at the same time, at most   (default: 3)
 """
 
 import calendar
@@ -47,9 +52,11 @@ import sys
 import tempfile
 import time
 
+import daniel_level as levels
 import daniel_memory as memories
+import daniel_thoughts as thoughts
+from daniel_body import limits
 from daniel_loop import THREAD_LIMIT
-from daniel_thoughts import WORKDIR as THOUGHTS_WORKDIR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -57,6 +64,7 @@ PERIOD = 2             # seconds between two readings
 DAYS = 7               # days shown, today included
 SPAN = 900             # seconds; today's measures are grouped by quarters of an hour
 RECENT = 300           # seconds; the pace "right now" is that of the last five minutes
+LIVE = 600             # seconds; the latest minutes are given action by action, for the page to draw as they pass
 KEPT = (DAYS + 1) * 86400  # seconds; what is older is dropped from the collector's memory
 THOUGHT_LIMIT = 600    # characters of one thought
 ACTION_SHOWN = 160     # characters of one action
@@ -68,6 +76,7 @@ PATH = re.compile(r"""(?:^|(?<=[\s'"=(<>|;&]))/(?!/)[\w.+-]+(?:/[\w.+-]+)*""")
 WRITTEN = re.compile(r"""(?:>{1,2}|\btee(?:\s+-a)?)\s*['"]?(/(?!/)[\w.+-]+(?:/[\w.+-]+)*)""")
 NOWHERE = {"/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr"}
 FAILED = re.compile(r"\s*\[(?:exit code (\d+)|stopped after [^\]]*|the action could not be started[^\]]*|not kept)\]$")
+FELT, FOUND = "You feel:\n", "\nYour thoughts:\n"  # what the tools add to a result (see daniel_body.py)
 
 
 def active(unit):
@@ -170,6 +179,7 @@ class Exchanges:
     def __init__(self):
         self.thoughts, self.decisions, self.thread, self.feelings, self.signs = [], [], [], [], []
         self.pending, self.answered, self.wakings = {}, {}, {}
+        self.acts = []  # [when it began, when it ended, whether it succeeded, the tool] for each action that has its result
 
     def feed(self, entry, source):
         if not isinstance(entry, dict) or not isinstance(entry.get("message"), dict):
@@ -186,9 +196,13 @@ class Exchanges:
                 self.felt(at, content.rpartition("\n\n")[2] if "\n\n" in content else content)
             for part in content if isinstance(content, list) else []:
                 if isinstance(part, dict) and part.get("type") == "tool_result":
-                    self.pending.pop(part.get("tool_use_id"), None)
+                    began = self.pending.pop(part.get("tool_use_id"), None)
+                    if began:
+                        self.acts.append([began["at"], at, not part.get("is_error"), began["tool"]])
                     self.answered[source] = at
                     inside = part.get("content")
+                    if isinstance(inside, str) and "\n" + FELT in inside:  # an action that failed: all in one text
+                        self.felt(at, FELT + inside.rpartition("\n" + FELT)[2].split(FOUND)[0])
                     for piece in inside if isinstance(inside, list) else []:
                         if isinstance(piece, dict) and piece.get("type") == "text":
                             self.felt(at, piece.get("text", ""))
@@ -217,16 +231,21 @@ class Exchanges:
                         "text": " ".join(str(shown).split())[:ACTION_SHOWN]}
 
     def felt(self, at, text):
-        if isinstance(text, str) and text.startswith("You feel:\n"):
-            self.feelings.append((at, " ".join(text[len("You feel:\n"):].split())[:FELT_SHOWN]))
+        if isinstance(text, str) and text.startswith(FELT):
+            self.feelings.append((at, " ".join(text[len(FELT):].split())[:FELT_SHOWN]))
 
     def doing(self, since):
         """The action of the mind that has no result yet, if it began after `since`."""
         latest = max(self.pending.values(), key=lambda action: action["at"], default=None)
         return latest if latest and latest["at"] >= since else None
 
-    def forget(self, before):
+    def under_way(self, since):
+        """The actions of the mind that have no result yet and began after `since`, in order."""
+        return sorted([action["at"], None, True, action["tool"]] for action in self.pending.values() if action["at"] >= since)
+
+    def forget(self, before, lately):
         self.thoughts = self.thoughts[-40:]
+        self.acts = [act for act in self.acts if act[1] >= lately]
         for name in ("decisions", "thread", "feelings"):
             setattr(self, name, [item for item in getattr(self, name) if item[0] >= before])
         self.signs = [at for at in self.signs if at >= before]
@@ -310,6 +329,80 @@ class Machine:
             return None
 
 
+def living(path):
+    """Whether the program whose number is written in a file still lives."""
+    try:
+        with open(path) as f:
+            os.kill(int(f.read()), 0)  # sends nothing: asks whether it is there
+    except PermissionError:
+        return True
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+class Handed:
+    """The thoughts that the mind handed tasks to: when each worked, as which model, and when it acted.
+
+    Nothing is taken from them: whether a thought is at work is read from the number of its
+    program, not from the lock that the tools of the mind try (see daniel_thoughts.py).
+    """
+
+    def __init__(self, mind):
+        self.mind, self.tasks, self.ends, self.tails, self.acted = mind, {}, {}, {}, {}
+
+    def read(self, now):
+        """Each thought as [number, task, how it ended or None, whether it is at work, when it acted], in order."""
+        found = []
+        numbers = thoughts.numbers(self.mind)
+        for kept in (self.tasks, self.ends, self.tails, self.acted):
+            for number in [number for number in kept if number not in numbers]:
+                del kept[number]  # removed since: the mind was told of it long ago
+        for number in numbers:
+            task = self.tasks.get(number) or thoughts.read(self.mind, number, "task.json")
+            if not isinstance(task, dict) or not isinstance(task.get("started"), (int, float)):
+                continue
+            self.tasks[number] = task
+            end = self.ends.get(number) or thoughts.read(self.mind, number, "end.json")
+            if isinstance(end, dict) and isinstance(end.get("ended"), (int, float)):
+                self.ends[number] = end
+            else:
+                end = None
+            if end is None or end["ended"] >= now - LIVE:
+                tail = self.tails.setdefault(number, Tail(thoughts.place(self.mind, number, "journal")))
+                self.acted.setdefault(number, []).extend(
+                    entry["at"] for entry in entries(tail) if isinstance(entry.get("at"), (int, float)))
+            else:
+                self.tails.pop(number, None)
+                self.acted.pop(number, None)
+            at_work = end is None and living(thoughts.place(self.mind, number, "pid"))
+            found.append([number, task, end, at_work, self.acted.get(number, [])])
+        return found
+
+    def state(self, now, today, model_at):
+        working, of_the_day, lately = [], [], []
+        for number, task, end, at_work, acted in self.read(now):
+            started, level = task["started"], task.get("level") if task.get("level") in levels.LEVELS else None
+            model = task.get("model") if isinstance(task.get("model"), str) and task["model"] else model_at(started)
+            if at_work:
+                ended, how = None, None
+                working.append({"number": number, "since": started, "model": model, "level": level,
+                                "task": " ".join(str(task.get("task", "")).split())[:ACTION_SHOWN]})
+            elif end:
+                ended, how = end["ended"], str(end.get("how", ""))
+            else:  # its program is gone without a word: the loop will note it as cut
+                ended, how = max([started] + acted), "cut"
+            if ended is None or ended >= today:
+                of_the_day.append([number, started, ended, model, level, how])
+            if ended is None or ended >= now - LIVE:
+                lately.append([number, started, ended, [at for at in acted if at >= now - LIVE]])
+        try:
+            most = limits()[0]
+        except ValueError:
+            most = 3
+        return {"most": most, "working": working, "today": of_the_day, "live": lately}
+
+
 class Collector:
     """Reads the records of the mind as they grow, and says what the page shows."""
 
@@ -318,13 +411,15 @@ class Collector:
         self.notes, self.notes_tail = [], Tail(os.path.join(mind, "wakings"))
         self.actions, self.journal_tail = Actions(), Tail(os.path.join(mind, "journal"))
         self.exchanges, self.tails = Exchanges(), {}
+        self.handed = Handed(mind)
         self.machine = Machine()
 
     def read(self, now):
         for note in entries(self.notes_tail):
             at, what = note.get("at"), note.get("what")
             if isinstance(at, (int, float)) and isinstance(what, str) and (not self.notes or at > self.notes[-1]["at"]):
-                self.notes.append({"at": at, "what": what, "why": str(note.get("why", ""))})
+                self.notes.append({"at": at, "what": what, "why": str(note.get("why", "")),
+                                   "model": note["model"] if isinstance(note.get("model"), str) else None})
         for entry in entries(self.journal_tail):
             self.actions.feed(entry)
         pattern = os.path.join(self.mind, ".claude", "projects", "*", "*.jsonl")
@@ -332,11 +427,16 @@ class Collector:
             if path in self.tails or os.path.getmtime(path) >= now - KEPT:
                 for entry in entries(self.tails.setdefault(path, Tail(path))):
                     # The exchanges of a thought that the mind handed a task to are not those of the mind.
-                    if not (isinstance(entry, dict) and str(entry.get("cwd", "")).endswith(os.sep + THOUGHTS_WORKDIR)):
+                    if not (isinstance(entry, dict) and str(entry.get("cwd", "")).endswith(os.sep + thoughts.WORKDIR)):
                         self.exchanges.feed(entry, path)
         self.notes = [note for note in self.notes if note["at"] >= now - KEPT] or self.notes[-1:]
         self.actions.forget(now - KEPT)
-        self.exchanges.forget(now - KEPT)
+        self.exchanges.forget(now - KEPT, now - LIVE)
+
+    def model(self, at=None):
+        """The model that the mind is, or was at a moment: the one the loop noted last, when it started or woke it."""
+        return next((note["model"] for note in reversed(self.notes)
+                     if note["model"] and (at is None or note["at"] <= at)), None)
 
     def state(self, now=None):
         now = time.time() if now is None else now
@@ -402,6 +502,9 @@ class Collector:
         return {
             "at": now, "offset": time.localtime(now).tm_gmtoff, "loop": loop, "body": body,
             "now": moment_now,
+            "mind": {"model": self.model(), "level": levels.now(self.mind)},
+            "handed": self.handed.state(now, today, self.model),
+            "live": {"span": LIVE, "acts": told.acts + (told.under_way(current[0]) if acting else [])},
             "days": [{key: day[key] for key in ("start", "end", "segments", "acting")} for day in days],
             "today": {
                 "rate": quarters([(action["at"], 1) for action in mine], lambda ones: round(len(ones) * 60 / SPAN, 1)),
