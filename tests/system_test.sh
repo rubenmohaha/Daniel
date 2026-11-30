@@ -124,7 +124,7 @@ check "its tools acted in the container, and it was given back its last words, i
 import json, sys
 first, second = [json.loads(line) for line in open(sys.argv[1])][:2]
 assert first["stdin"] == "Begin.", first["stdin"]
-assert first["tools"] == ["run", "remember", "recall", "delegate", "cease", "effort"], first["tools"]
+assert first["tools"] == ["run", "remember", "recall", "delegate", "cease", "effort", "models"], first["tools"]
 assert first["results"][0]["content"][0]["text"].startswith("daniel\n"), first["results"]
 assert first["results"][3]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][3]
 assert second["stdin"] == ("Your last words:\nI am here.\n\nYour latest actions:\nrun: hostname [exit code 0]\n"
@@ -142,7 +142,6 @@ cat > "$MIND/replies.thoughts" <<'REPLY'
 {"calls": [{"name": "run", "arguments": {"command": "hostname > /self/handed-over"}}], "final": "It is written: daniel."}
 REPLY
 chown daniel-mind "$MIND/replies" "$MIND/replies.thoughts"
-echo 'DANIEL_MODELS=other-model-version' >> /etc/daniel/daniel.env  # one more model that its thoughts can be
 woken=$(wc -l < "$MIND/record")
 systemctl start daniel-loop
 check "the mind has ended a waking within two minutes" sh -c \
@@ -181,18 +180,15 @@ REPLY
 systemctl start daniel-loop
 check "another thought is at work" sh -c \
     "for _ in \$(seq 60); do pgrep -f 'daniel_thought[s].py' >/dev/null && exit 0; sleep 1; done; exit 1"
-check "that thought is the other model, which the mind chose among those it was shown" python3 - "$MIND/record" "$MIND/record.thoughts" <<'PYTHON'
+check "that thought is the other model, as the mind chose" python3 - "$MIND/record.thoughts" <<'PYTHON'
 import json, sys, time
 for _ in range(30):  # the stand-in notes how it was called once it has started the tools
-    thoughts = [json.loads(line) for line in open(sys.argv[2])]
+    thoughts = [json.loads(line) for line in open(sys.argv[1])]
     if any(call["stdin"] == "Watch what comes." for call in thoughts):
         break
     time.sleep(1)
 watching = [call for call in thoughts if call["stdin"] == "Watch what comes."][-1]["argv"]
 assert watching[watching.index("--model") + 1] == "other-model-version", watching
-tools = json.loads(open(sys.argv[1]).read().splitlines()[-1])["argv"]
-shown = json.loads(tools[tools.index("--mcp-config") + 1])["mcpServers"]["body"]["env"]
-assert shown["DANIEL_MODEL"] == "test-model-version" and shown["DANIEL_MODELS"] == "other-model-version", shown
 PYTHON
 systemctl stop daniel-loop
 check "once the loop is stopped, no thought is left at work" sh -c "! pgrep -f 'daniel_thought[s].py'"
@@ -201,7 +197,7 @@ check "that thought is noted as cut, for the mind to be told" sh -c \
 
 step "The mind sets how much it thinks, and goes on at once at the new level"
 cat > "$MIND/replies" <<'REPLY'
-{"calls": [{"name": "effort", "arguments": {"level": "low"}}, {"name": "run", "arguments": {"command": "hostname"}}], "final": "I am here."}
+{"calls": [{"name": "effort", "arguments": {"level": "low"}}, {"name": "run", "arguments": {"command": "hostname"}}, {"name": "models", "arguments": {}}], "final": "I am here."}
 REPLY
 chown daniel-mind "$MIND/replies"
 woken=$(wc -l < "$MIND/record")
@@ -221,6 +217,9 @@ assert texts == ["Your level of thought goes from `medium` to `low`."], texts
 assert option(second, "--effort") == "low" and option(second, "--resume") == first["exchange"], second["argv"]
 assert second["stdin"] == "You go on, at `low`.", second["stdin"]
 assert second["results"][0]["content"][0]["text"].startswith("daniel\n"), second["results"]
+listed = second["results"][1]["content"][0]["text"]  # asked of the official tool as it is installed, under the mind account
+assert listed == ("The models that a thought of yours can be, as of now:\n"
+                  "test-model-version (yours)\nother-model-version"), listed
 PYTHON
 check "its level is kept for its next wakings, and noted among its actions" sh -c \
     "grep -q '\"level\": \"low\"' $MIND/level.json && grep -q '\"did\": \"effort: low\"' $MIND/journal"
@@ -228,7 +227,7 @@ check "the mind account alone can read it" same "$(stat -c '%U %a' "$MIND/level.
 
 # The later steps find the mind as the first waking left it.
 cp /tmp/daniel-replies "$MIND/replies" && chown daniel-mind "$MIND/replies"
-rm -rf "$MIND/thoughts" "$MIND/replies.thoughts" "$MIND/record.thoughts" "$MIND/level.json" "$MIND/level.paused" "$MIND/record.exchanges"
+rm -rf "$MIND/thoughts" "$MIND/replies.thoughts" "$MIND/record.thoughts" "$MIND/level.json" "$MIND/level.paused" "$MIND/record.exchanges" "$MIND/record.listings"
 inside 'rm -f /self/handed-over'
 
 step "The page on which a human follows Daniel"

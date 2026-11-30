@@ -28,6 +28,13 @@ added, by the line that bears the number of the thought, and is recorded in a
 file of its own, named in the same way: thoughts work at the same time as the
 mind, and as each other.
 
+Asked without a message which models it offers, as the developer kit asks the
+official tool (--input-format stream-json, then a request `initialize`), it
+answers with the list named by FAKE_CLAUDE_MODELS (JSON; "FAIL" for a tool that
+does not answer), notes the call apart, and wakes no mind. When
+FAKE_CLAUDE_REFUSES_MODEL names a model, a call for that model fails as the
+official tool fails for a model that does not exist.
+
 It also stands in for the sign-in, as far as the installation script uses it:
 `auth status` says whether a code has been received, and `auth login` asks for
 a code. Like the official tool, it asks on its own terminal, whatever it is
@@ -57,6 +64,20 @@ if argv[:1] == ["auth"]:
             f.write(code.strip())
     else:
         print(json.dumps({"loggedIn": os.path.exists(signed_in)}, indent=2))
+    sys.exit(0)
+if "--input-format" in argv:  # asked which models it offers: no message, no mind
+    with open(os.environ["FAKE_CLAUDE_RECORD"] + ".listings", "a") as f:
+        f.write(json.dumps({"argv": argv, "cwd": os.getcwd()}) + "\n")
+    offered = os.environ.get("FAKE_CLAUDE_MODELS") or json.dumps([
+        {"value": "default", "resolvedModel": "test-model-version"}, {"value": "other-model-version"}])
+    if offered == "FAIL":
+        sys.exit("error: the list of models is not at hand")
+    for line in sys.stdin:
+        request = json.loads(line)
+        if request.get("type") == "control_request" and request["request"].get("subtype") == "initialize":
+            print(json.dumps({"type": "control_response", "response": {
+                "subtype": "success", "request_id": request["request_id"],
+                "response": {"commands": [], "models": json.loads(offered)}}}), flush=True)
     sys.exit(0)
 record, answers = os.environ["FAKE_CLAUDE_RECORD"], os.environ["FAKE_CLAUDE_REPLIES"]
 thought = None
@@ -105,6 +126,11 @@ def said(text, why):
                       "session_id": entry["exchange"]}))
 
 
+unknown = os.environ.get("FAKE_CLAUDE_REFUSES_MODEL")
+if unknown and argv[argv.index("--model") + 1] == unknown:
+    written()
+    print(json.dumps({"is_error": True, "result": f"There's an issue with the selected model ({unknown})."}))
+    sys.exit(1)
 level = os.environ.get("FAKE_CLAUDE_REFUSES_LEVEL")
 if level and "--effort" in argv and argv[argv.index("--effort") + 1] == level:
     written()

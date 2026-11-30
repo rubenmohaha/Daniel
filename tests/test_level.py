@@ -44,7 +44,7 @@ class Level(unittest.TestCase):
         patch = mock.patch.dict(os.environ, settings)
         patch.start()
         self.addCleanup(patch.stop)
-        for name in ("DANIEL_THOUGHT", "DANIEL_THOUGHTS", "DANIEL_THOUGHT_MINUTES", "DANIEL_MODELS", "CLAUDE_CODE_EFFORT_LEVEL",
+        for name in ("DANIEL_THOUGHT", "DANIEL_THOUGHTS", "DANIEL_THOUGHT_MINUTES", "CLAUDE_CODE_EFFORT_LEVEL",
                      "FAKE_CLAUDE_REFUSES", "FAKE_CLAUDE_REFUSES_LEVEL"):
             os.environ.pop(name, None)
         self.addCleanup(self.stop_what_is_left)
@@ -88,8 +88,8 @@ class Level(unittest.TestCase):
 
     def test_the_mind_has_a_tool_to_set_how_much_it_thinks(self):
         tools = daniel_body.handle({"id": 1, "method": "tools/list"})["result"]["tools"]
-        self.assertEqual([tool["name"] for tool in tools], ["run", "remember", "recall", "delegate", "cease", "effort"])
-        effort = tools[-1]
+        self.assertEqual([tool["name"] for tool in tools][:6], ["run", "remember", "recall", "delegate", "cease", "effort"])
+        effort = tools[5]
         self.assertIn("`low`, `medium`, `high`, `xhigh` or `max`", effort["description"])
         self.assertEqual(effort["inputSchema"]["properties"]["level"]["enum"], ["low", "medium", "high", "xhigh", "max"])
         self.assertEqual(effort["inputSchema"]["required"], ["level"])
@@ -154,7 +154,7 @@ class Level(unittest.TestCase):
         self.wake()
         self.assertEqual(self.option(self.wakings()[0], "--allowedTools"),
                          "mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease,"
-                         "mcp__body__effort")
+                         "mcp__body__effort,mcp__body__models")
 
     def test_a_level_left_in_the_settings_of_the_loop_does_not_override_that_of_the_mind(self):
         self.mind_answers("hello")

@@ -45,7 +45,8 @@ class Thoughts(unittest.TestCase):
         patch = mock.patch.dict(os.environ, settings)
         patch.start()
         self.addCleanup(patch.stop)
-        for name in ("DANIEL_THOUGHT", "DANIEL_THOUGHTS", "DANIEL_THOUGHT_MINUTES", "DANIEL_MODELS"):
+        for name in ("DANIEL_THOUGHT", "DANIEL_THOUGHTS", "DANIEL_THOUGHT_MINUTES", "FAKE_CLAUDE_MODELS",
+                     "FAKE_CLAUDE_REFUSES_MODEL"):
             os.environ.pop(name, None)
         self.addCleanup(self.stop_what_is_left)
         self.calls = 0
@@ -187,7 +188,7 @@ class Thoughts(unittest.TestCase):
         self.call("delegate", task="one")
         self.until(self.ended(1))
         self.assertEqual(self.call("run", command="true")[-1], "Your thoughts:\nThought 1 could not be carried out: "
-                         "the mind could not be reached: usage limit reached")
+                         "its model could not be reached: usage limit reached")
 
     def test_a_thought_whose_program_has_vanished_is_told_as_cut(self):
         self.thoughts_answer("HANG")
@@ -265,72 +266,114 @@ class Thoughts(unittest.TestCase):
 
     def test_the_tools_of_the_mind_are_given_what_starts_a_thought(self):
         self.mind_answers("ok")
-        with mock.patch.dict(os.environ, {"DANIEL_THOUGHTS": "5", "DANIEL_THOUGHT_MINUTES": "20",
-                                          "DANIEL_MODELS": "small-model, large-model"}):
+        with mock.patch.dict(os.environ, {"DANIEL_THOUGHTS": "5", "DANIEL_THOUGHT_MINUTES": "20"}):
             daniel_loop.one_waking(self.config(), "I", {})
         with open(os.environ["FAKE_CLAUDE_RECORD"]) as f:
             argv = json.loads(f.readline())["argv"]
         self.assertEqual(argv[argv.index("--allowedTools") + 1], daniel_loop.BODY_TOOLS)
         given = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]["body"]["env"]
         self.assertEqual({name: given[name] for name in ("DANIEL_MODEL", "DANIEL_CLAUDE", "DANIEL_THOUGHTS",
-                                                           "DANIEL_THOUGHT_MINUTES", "DANIEL_MODELS")},
+                                                           "DANIEL_THOUGHT_MINUTES")},
                          {"DANIEL_MODEL": "test-model-version", "DANIEL_CLAUDE": FAKE_CLAUDE,
-                          "DANIEL_THOUGHTS": "5", "DANIEL_THOUGHT_MINUTES": "20", "DANIEL_MODELS": "small-model, large-model"})
+                          "DANIEL_THOUGHTS": "5", "DANIEL_THOUGHT_MINUTES": "20"})
+        self.assertNotIn("DANIEL_MODELS", given)  # the list is the official tool's, not a setting
         self.assertNotIn("DANIEL_THOUGHT", given)
 
-    # The model of a thought: the mind's own, or one of those that the owner of the robot has listed
+    # The model of a thought: the mind's own, or another among those that the official tool offers at that moment
 
-    def delegate_tool(self):
+    def models_offered(self, *models):
+        os.environ["FAKE_CLAUDE_MODELS"] = models[0] if models == ("FAIL",) else json.dumps(list(models))
+        self.addCleanup(os.environ.pop, "FAKE_CLAUDE_MODELS", None)
+
+    def listings(self):
+        with open(os.environ["FAKE_CLAUDE_RECORD"] + ".listings") as f:
+            return [json.loads(line) for line in f]
+
+    def tool(self, name):
         tools = daniel_body.handle({"id": 1, "method": "tools/list"})["result"]["tools"]
-        return next(tool for tool in tools if tool["name"] == "delegate")
+        return next(tool for tool in tools if tool["name"] == name)
 
-    def test_the_mind_is_shown_the_models_that_it_can_give_a_thought(self):
-        with mock.patch.dict(os.environ, {"DANIEL_MODELS": "small-model, large-model"}):
-            tool = self.delegate_tool()
-        self.assertIn("With `model` you choose its model, one of `test-model-version`, `small-model`, `large-model`; "
-                      "without it, it is yours, `test-model-version`.", tool["description"])
-        self.assertEqual(tool["inputSchema"]["properties"]["model"]["enum"],
-                         ["test-model-version", "small-model", "large-model"])
-        self.assertEqual(tool["inputSchema"]["required"], ["task"])
+    def test_the_mind_is_told_how_to_choose_the_model_of_a_thought(self):
+        delegate = self.tool("delegate")
+        self.assertIn("With `model` you choose its model, among those that `models` lists; without it, it is yours.",
+                      delegate["description"])
+        self.assertEqual(delegate["inputSchema"]["properties"]["model"], {"type": "string"})
+        self.assertEqual(delegate["inputSchema"]["required"], ["task"])
+        self.assertEqual(self.tool("models")["inputSchema"], {"type": "object", "properties": {}})
 
-    def test_each_model_is_listed_once_however_the_owner_wrote_the_list(self):
-        with mock.patch.dict(os.environ, {"DANIEL_MODELS": " small-model test-model-version,,large-model,small-model "}):
-            self.assertEqual(self.delegate_tool()["inputSchema"]["properties"]["model"]["enum"],
-                             ["test-model-version", "small-model", "large-model"])
+    def test_the_mind_sees_every_model_that_the_official_tool_offers_at_that_moment(self):
+        self.models_offered({"value": "default", "resolvedModel": "large-model", "displayName": "Default (recommended)"},
+                            {"value": "large", "resolvedModel": "large-model", "description": "For complex work"},
+                            {"value": "test-model-version", "resolvedModel": "test-model-version"},
+                            {"value": "small-model"})
+        self.assertEqual(self.call("models"), ["The models that a thought of yours can be, as of now:\n"
+                                               "large-model\ntest-model-version (yours)\nsmall-model"])
+        with open(os.path.join(self.mind, "journal")) as f:
+            self.assertEqual(json.loads(f.readline())["did"], "models")
 
-    def test_without_other_models_the_mind_is_told_nothing_of_models(self):
-        tool = self.delegate_tool()
-        self.assertNotIn("model", tool["inputSchema"]["properties"])
-        self.assertNotIn("model", tool["description"])
+    def test_the_list_is_asked_without_waking_a_mind_or_storing_an_exchange(self):
+        self.call("models")
+        self.assertFalse(os.path.exists(os.environ["FAKE_CLAUDE_RECORD"]))  # no waking, of the mind or of a thought
+        argv = self.listings()[0]["argv"]
+        self.assertNotIn("--model", argv)
+        self.assertIn("--no-session-persistence", argv)
+        self.assertEqual(argv[argv.index("--tools") + 1], "")
+        self.assertIn("--strict-mcp-config", argv)
 
-    def test_a_thought_is_the_model_that_the_mind_gives_it(self):
-        self.thoughts_answer({"calls": [], "final": "one"}, {"calls": [], "final": "two"})
-        with mock.patch.dict(os.environ, {"DANIEL_MODELS": "small-model,large-model"}):
-            self.assertEqual(self.call("delegate", task="a first task", model="small-model"), ["Thought 1 is at work."])
-            self.assertEqual(self.call("delegate", task="a second task"), ["Thought 2 is at work."])
-            self.until(self.ended(1))
-            self.until(self.ended(2))
-        calls = sorted(self.thought_calls(), key=lambda call: call["stdin"])
-        self.assertEqual([call["argv"][call["argv"].index("--model") + 1] for call in calls],
-                         ["small-model", "test-model-version"])
-        instruction = calls[0]["argv"][calls[0]["argv"].index("--system-prompt") + 1]
+    def test_a_model_that_appears_later_is_listed_and_can_be_given_to_a_thought(self):
+        self.thoughts_answer({"calls": [], "final": "one"})
+        self.models_offered({"value": "test-model-version"})
+        self.assertNotIn("new-model", self.call("models")[0])
+        self.models_offered({"value": "test-model-version"}, {"value": "new-model"})
+        self.assertTrue(self.call("models")[0].endswith("test-model-version (yours)\nnew-model"))
+        self.assertEqual(self.call("delegate", task="a task", model="new-model"), ["Thought 1 is at work."])
+        self.until(self.ended(1))
+        argv = self.thought_calls()[0]["argv"]
+        self.assertEqual(argv[argv.index("--model") + 1], "new-model")
+        instruction = argv[argv.index("--system-prompt") + 1]
         self.assertTrue(instruction.startswith("You are a thought of Daniel"), instruction[:80])
 
-    def test_a_thought_is_not_handed_a_model_that_the_mind_is_not_offered(self):
-        with mock.patch.dict(os.environ, {"DANIEL_MODELS": "small-model"}):
-            for model in ("large-model", "", 3):
-                self.assertEqual(self.call("delegate", task="a task", model=model),
-                                 ["[not handed over: its model is one of `test-model-version`, `small-model`]"])
-        self.assertEqual(self.call("delegate", task="a task", model="small-model"),
-                         ["[not handed over: its model can only be yours, `test-model-version`]"])
+    def test_handing_a_task_over_does_not_wait_for_the_list(self):
+        self.thoughts_answer({"calls": [], "final": "one"})
+        self.models_offered("FAIL")
+        self.assertEqual(self.call("delegate", task="a task", model="any-model"), ["Thought 1 is at work."])
+        self.until(self.ended(1))
+        self.assertFalse(os.path.exists(os.environ["FAKE_CLAUDE_RECORD"] + ".listings"))
+
+    def test_a_list_that_cannot_be_had_is_reported_to_the_mind(self):
+        self.models_offered("FAIL")
+        result = daniel_body.handle({"id": 1, "method": "tools/call", "params": {"name": "models", "arguments": {}}})["result"]
+        self.assertTrue(result["isError"])
+        self.assertTrue(result["content"][0]["text"].startswith("[the models could not be listed: "), result["content"])
+        self.assertIn("not at hand", result["content"][0]["text"])
+        self.models_offered({"no": "name"})
+        self.assertEqual(self.call("models"), ["[the models could not be listed: the answer names none]"])
+
+    def test_a_thought_whose_model_cannot_be_reached_is_reported_with_the_reason(self):
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REFUSES_MODEL": "gone-model"}):
+            self.assertEqual(self.call("delegate", task="a task", model="gone-model"), ["Thought 1 is at work."])
+            self.until(self.ended(1))
+        self.assertEqual(self.call("run", command="true")[-1], "Your thoughts:\nThought 1 could not be carried out: "
+                         "its model could not be reached: There's an issue with the selected model (gone-model).")
+
+    def test_a_thought_without_a_model_of_its_own_is_the_model_of_the_mind(self):
+        self.thoughts_answer({"calls": [], "final": "one"})
+        self.call("delegate", task="a task")
+        self.until(self.ended(1))
+        argv = self.thought_calls()[0]["argv"]
+        self.assertEqual(argv[argv.index("--model") + 1], "test-model-version")
+
+    def test_a_model_is_given_by_its_name(self):
+        for model in ("", " ", 3, ["small-model"]):
+            self.assertEqual(self.call("delegate", task="a task", model=model),
+                             ["[not handed over: `model` is the name of a model, as `models` lists them]"])
         self.assertEqual(daniel_thoughts.numbers(self.mind), [])
         with open(os.path.join(self.mind, "journal")) as f:
             self.assertEqual(json.loads(f.readline())["did"], "delegate: a task [not handed over]")
 
-    def test_the_mind_can_name_its_own_model(self):
-        self.thoughts_answer({"calls": [], "final": "one"})
-        self.assertEqual(self.call("delegate", task="a task", model="test-model-version"), ["Thought 1 is at work."])
-        self.until(self.ended(1))
+    def test_a_thought_cannot_list_the_models(self):
+        with mock.patch.dict(os.environ, {"DANIEL_THOUGHT": "2"}):
+            self.assertEqual(self.call("models"), ["invalid call to models"])
 
     def test_the_instruction_of_the_mind_names_the_two_tools(self):
         with open(os.path.join(HERE, "..", "fixed", "starting-instruction.md")) as f:
