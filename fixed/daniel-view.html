@@ -238,6 +238,12 @@ const WORDS = {
   "Ability": "Capacité", "day by day, over seven days": "jour par jour, sur sept jours",
   "Programs written, then used again": "Programmes écrits puis réutilisés",
   "Actions that succeeded": "Actions réussies", "Share of new in its actions": "Part de nouveau dans ses actions",
+  "Use of the model": "Usage du modèle", "Calls to the model": "Appels au modèle",
+  "Tokens sent": "Jetons envoyés", "Tokens written": "Jetons écrits",
+  "Share sent in order to wait": "Part envoyée pour attendre", "Share sent by its thoughts": "Part envoyée par ses pensées",
+  "The mind and its thoughts together.": "L'esprit et ses pensées ensemble.",
+  "Of which {count} were read again from what the model had kept.": "Dont {count} relus de ce que le modèle avait gardé.",
+  "What the calls whose action begins with sleep sent.": "Ce qu'ont envoyé les appels dont l'action commence par sleep.",
   "Machine": "Machine", "Processor": "Processeur", "Memory": "Mémoire", "Disk": "Disque",
   "Train of thought": "Fil de pensée",
   "summary of its reasoning, at {clock}": "résumé de son raisonnement, à {clock}",
@@ -595,18 +601,32 @@ function trail() {
       row("", axis, say("it is {clock}", { clock: clock(state.at) }))));
 }
 
+function measure(name, values, shown, top, hint) {  // one measure over the seven days: its latest figure, and a bar for each day
+  const known = values.filter((value) => value !== null), latest = known.length ? known[known.length - 1] : null;
+  const scale = top || Math.max(1, ...known), spark = el("div", "spark");
+  spark.setAttribute("aria-hidden", "true");
+  values.forEach((value, index) => { if (value !== null) spark.append(placed(el("i"), { left: 12 * index + "px", height: part(Math.max(value, scale / 24) / scale) })); });
+  return el("div", "line", null, placed(el("div", "", say(name)), {}, hint), el("div", "figure", latest === null ? "–" : shown(latest)), spark);
+}
 function ability() {
-  const line = (name, values, unit, top) => {
-    const known = values.filter((value) => value !== null), latest = known.length ? known[known.length - 1] : null;
-    const scale = top || Math.max(1, ...known), spark = el("div", "spark");
-    spark.setAttribute("aria-hidden", "true");
-    values.forEach((value, index) => { if (value !== null) spark.append(placed(el("i"), { left: 12 * index + "px", height: part(Math.max(value, scale / 24) / scale) })); });
-    return el("div", "line", null, el("div", "", say(name)), el("div", "figure", latest === null ? "–" : figures.format(latest) + unit), spark);
-  };
-  const told = state.capacity;
+  const told = state.capacity, with_unit = (unit) => (value) => figures.format(value) + unit;
   return el("section", "", null, head(say("Ability"), say("day by day, over seven days")),
-    el("div", "lines", null, line("Programs written, then used again", told.reused, ""), line("Actions that succeeded", told.success, " %", 100),
-      line("Share of new in its actions", told.new, " %", 100), line("Time to decide", told.decision, " s")));
+    el("div", "lines", null, measure("Programs written, then used again", told.reused, with_unit("")), measure("Actions that succeeded", told.success, with_unit(" %"), 100),
+      measure("Share of new in its actions", told.new, with_unit(" %"), 100), measure("Time to decide", told.decision, with_unit(" s"))));
+}
+
+function tokens(count) {  // a count of tokens, short
+  return tied(count >= 1e6 ? figures.format(count / 1e6) + " M" : count >= 1e3 ? Math.round(count / 1e3) + " k" : String(count));
+}
+function use() {  // what the mind and its thoughts ask of the model
+  const told = state.use, latest = (values) => values.filter((value) => value !== null).pop(), share = (value) => value + " %";
+  const again = latest(told.again), sent = latest(told.sent);
+  return el("section", "", null, head(say("Use of the model"), say("day by day, over seven days")),
+    el("div", "lines", null, measure("Calls to the model", told.calls, String, 0, say("The mind and its thoughts together.")),
+      measure("Tokens sent", told.sent, tokens, 0, sent ? say("Of which {count} were read again from what the model had kept.", { count: tokens(again) }) : ""),
+      measure("Tokens written", told.written, tokens),
+      measure("Share sent in order to wait", told.waiting, share, 100, say("What the calls whose action begins with sleep sent.")),
+      measure("Share sent by its thoughts", told.thoughts, share, 100)));
 }
 
 function machine() {
@@ -671,7 +691,7 @@ function render() {
   built.saying.replaceChildren(...saying());
   built.facts.replaceChildren(...facts());
   monitor();
-  built.trail.replaceChildren(trail(), el("div", "pair", null, ability(), machine()));
+  built.trail.replaceChildren(trail(), el("div", "pair", null, ability(), use(), machine()));
   built.stream.replaceChildren(thoughts(), doing(),
     el("section", "", null, head(say("What keeps it busy"), say("actions per place, over the last hour")), ranked(state.busy, "No action in the last hour.", (value) => String(value))),
     el("section", "", null, head(say("Memories"), kept.count ? say("the {count} strongest of {all}", { count: kept.strongest.length, all: kept.count }) : ""),

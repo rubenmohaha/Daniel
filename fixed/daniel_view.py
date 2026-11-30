@@ -25,7 +25,8 @@ What is read, in the mind's folder (see daniel_loop.py and daniel_memory.py):
                    started and ended, its model, its level and its actions
   .claude/projects the exchanges stored by the official tool: the words of the
                    mind, the summary of its reasoning, the size of the thread,
-                   the time of each call and of each result
+                   the time of each call and of each result, and what each
+                   call sent to the model and had it write
 
 Of the thoughts that the mind hands tasks to (see daniel_thoughts.py), the
 page shows how many are at work, as which model and at which level, and when
@@ -77,6 +78,7 @@ WRITTEN = re.compile(r"""(?:>{1,2}|\btee(?:\s+-a)?)\s*['"]?(/(?!/)[\w.+-]+(?:/[\
 NOWHERE = {"/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr"}
 FAILED = re.compile(r"\s*\[(?:exit code (\d+)|stopped after [^\]]*|the action could not be started[^\]]*|not kept)\]$")
 FELT, FOUND = "You feel:\n", "\nYour thoughts:\n"  # what the tools add to a result (see daniel_body.py)
+WAITS = re.compile(r"\s*sleep\s")  # a call to the model is made in order to wait when its action begins by sleeping
 
 
 def active(unit):
@@ -253,6 +255,65 @@ class Exchanges:
         self.wakings = {source: seen for source, seen in self.wakings.items() if seen[1] >= before}
 
 
+class Use:
+    """What the mind and its thoughts ask of the model, day by day: calls, tokens sent, tokens written.
+
+    The official tool stores one entry for each part of what a call returned, each with the counts
+    of that call as they stood: a call is counted once, with the largest counts seen for it.
+    """
+
+    COUNTS = ("sent", "again", "written")  # tokens sent in all, those among them read again from what was kept, tokens written
+
+    def __init__(self):
+        self.days, self.open = {}, {}
+
+    def day(self, start):
+        return self.days.setdefault(start, dict.fromkeys(("calls", "waiting", "thoughts") + self.COUNTS, 0))
+
+    def feed(self, entry, source, thought):
+        message = entry.get("message")
+        if entry.get("type") != "assistant" or not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
+            return
+        at = moment(entry.get("timestamp"))
+        if at is None:
+            return
+        count = lambda name: message["usage"][name] if isinstance(message["usage"].get(name), (int, float)) else 0
+        again = count("cache_read_input_tokens")
+        seen = {"sent": count("input_tokens") + again + count("cache_creation_input_tokens"), "again": again,
+                "written": count("output_tokens")}
+        call, held = entry.get("requestId"), self.open.get(source)
+        if held is None or call is None or held["call"] != call:
+            held = self.open[source] = {"call": call, "day": midnight(at), "waits": False, **dict.fromkeys(self.COUNTS, 0)}
+            self.day(held["day"])["calls"] += 1
+        day = self.day(held["day"])
+        for name in self.COUNTS:
+            more = max(0, seen[name] - held[name])
+            held[name] += more
+            day[name] += more
+            if name == "sent":
+                day["thoughts"] += more if thought else 0
+                day["waiting"] += more if held["waits"] else 0
+        content = message.get("content")
+        if not held["waits"] and any(isinstance(part, dict) and part.get("type") == "tool_use" and isinstance(part.get("input"), dict)
+                                     and WAITS.match(str(part["input"].get("command", "")))
+                                     for part in content if isinstance(content, list)):
+            held["waits"] = True
+            day["waiting"] += held["sent"]
+
+    def forget(self, before):
+        self.days = {start: day for start, day in self.days.items() if start >= before - 86400}
+
+    def state(self, starts):
+        told = {name: [] for name in ("calls",) + self.COUNTS + ("waiting", "thoughts")}
+        for start in starts:
+            day = self.days.get(start)
+            for name in ("calls",) + self.COUNTS:
+                told[name].append(day[name] if day else None)
+            for name in ("waiting", "thoughts"):
+                told[name].append(share(day[name], day["sent"]) if day else None)
+        return told
+
+
 def states(notes, signs, now, running):
     """What the mind was doing, as [start, end, state] in order: acting, waiting, or unreachable.
 
@@ -411,6 +472,7 @@ class Collector:
         self.notes, self.notes_tail = [], Tail(os.path.join(mind, "wakings"))
         self.actions, self.journal_tail = Actions(), Tail(os.path.join(mind, "journal"))
         self.exchanges, self.tails = Exchanges(), {}
+        self.use = Use()
         self.handed = Handed(mind)
         self.machine = Machine()
 
@@ -426,12 +488,16 @@ class Collector:
         for path in sorted(glob.glob(pattern), key=lambda found: (os.path.getmtime(found), found)):
             if path in self.tails or os.path.getmtime(path) >= now - KEPT:
                 for entry in entries(self.tails.setdefault(path, Tail(path))):
-                    # The exchanges of a thought that the mind handed a task to are not those of the mind.
-                    if not (isinstance(entry, dict) and str(entry.get("cwd", "")).endswith(os.sep + thoughts.WORKDIR)):
+                    # The exchanges of a thought that the mind handed a task to are not those of the mind:
+                    # only what they ask of the model is counted with the rest.
+                    thought = str(entry.get("cwd", "")).endswith(os.sep + thoughts.WORKDIR)
+                    self.use.feed(entry, path, thought)
+                    if not thought:
                         self.exchanges.feed(entry, path)
         self.notes = [note for note in self.notes if note["at"] >= now - KEPT] or self.notes[-1:]
         self.actions.forget(now - KEPT)
         self.exchanges.forget(now - KEPT, now - LIVE)
+        self.use.forget(now - KEPT)
 
     def model(self, at=None):
         """The model that the mind is, or was at a moment: the one the loop noted last, when it started or woke it."""
@@ -525,6 +591,7 @@ class Collector:
             "busy": sorted(busy.items(), key=lambda pair: (-pair[1], pair[0]))[:4],
             "memories": {"count": len(kept), "strongest": strongest[:3]},
             "capacity": {name: [day[name] for day in days] for name in ("reused", "success", "new", "decision")},
+            "use": self.use.state([day["start"] for day in days]),
             "machine": self.machine.read(),
         }
 
