@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Daniel</title>
 <!--
 The page on which a human follows Daniel. It is served by daniel_view.py, reads
@@ -10,59 +11,141 @@ state.json every few seconds and draws it. It only shows: there is no button.
 Everything Daniel wrote is put on the page as text, never as markup. Nothing is
 fetched from outside the robot. The words are in English, or in French for a
 reader whose browser asks for French.
+
+What is lit is awake. The mind has one warm colour, in which it is drawn when
+it is awake; the thoughts it hands tasks to have a second one; a wait is a low
+cool line; what went wrong has a fourth. Only what happens now glows and moves:
+the latest minutes pass under the eye between two readings of the state.
 -->
 <style>
 :root {
-  --ground: #EEF2F6; --paper: #FFFFFF; --ink: #101B2D; --soft: #4D5B72; --hair: #E3E8EE; --base: #B8C2CF;
-  --acting: #257de0; --waiting: #84b9f3; --pale: #cce3fd; --unreachable: #fbb315; --failed: #dc3c3d; --fine: #006c10;
+  color-scheme: dark;
+  --ground: #0A0F1C; --panel: #0E1526; --hair: #1C2640; --rule: #18223A; --base: #34415F;
+  --ink: #E8EDF9; --soft: #9AA6C4; --faint: #6F7CA0;
+  --mind: #D48A27; --thought: #14A6B5; --waiting: #5C78E8; --alarm: #EC5A85;
   --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --display: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", system-ui, sans-serif;
-  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --display: "DIN Alternate", "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.4 var(--text); }
-#page { max-width: 1400px; margin: 0 auto; padding: 14px clamp(14px, 2.6vw, 40px) 22px; display: flex; flex-direction: column; gap: 16px; }
-header, .who, .lights, main, .row, .legend, .head, .ranked > div, .line, .doing, .acted, .meter div:first-child { display: flex; }
-header { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; }
-.who { flex-wrap: wrap; align-items: center; gap: 4px 28px; }
-.name { font: 700 22px var(--display); }
-.lights { flex-wrap: wrap; gap: 4px 20px; }
-.light { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.clock { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.late { color: var(--ink); font-weight: 600; }
-main { flex-wrap: wrap; align-items: flex-start; gap: 22px 36px; }
-.trace { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.sheet { flex: 1 1 400px; min-width: 0; background: var(--paper); border-radius: 6px; padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 20px; }
-h1 { margin: 0; font: 700 clamp(40px, 4.8vw, 68px)/0.98 var(--display); font-stretch: condensed; letter-spacing: -0.02em; }
-.hero p { margin: 6px 0 0; font-size: 15px; }
-section { display: flex; flex-direction: column; gap: 9px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 13.5px/1.4 var(--text); }
+#page { max-width: 1480px; margin: 0 auto; padding: 14px clamp(14px, 2.4vw, 36px) 22px; display: flex; flex-direction: column; gap: 18px; }
+header, .who, .lights, .light, main, .row, .legend, .head, .ranked > div, .line, .doing, .acted, .earlier, .meter div:first-child { display: flex; }
+header { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; }
+.who { flex-wrap: wrap; align-items: center; gap: 6px 26px; }
+.name { font: 700 22px/1 var(--display); }
+.lights { flex-wrap: wrap; gap: 4px 18px; }
+.light { align-items: center; gap: 6px; font-size: 12.5px; color: var(--soft); }
+.light.bad, .clock.late { color: var(--ink); font-weight: 600; }
+.clock { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+svg.icon { flex: 0 0 16px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+svg.icon.bad { stroke: var(--alarm); }
+
+/* The moment: the state in one sentence, and what the mind is. */
+.moment { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 26px; }
+.core { display: block; width: 88px; height: 88px; overflow: visible; }
+.core .ring { fill: none; stroke: var(--hair); stroke-width: 1; }
+.core .way { fill: none; stroke: var(--base); stroke-width: 0.7; stroke-dasharray: 1.4 3.2; }
+.core .heart { fill: var(--base); }
+.core[data-state="acting"] .heart { fill: var(--mind); }
+.core[data-state="acting"] .aura { fill: var(--mind); opacity: 0.22; }
+.core[data-state="waiting"] .heart { fill: var(--waiting); animation: breathe 4.6s ease-in-out infinite; }
+.core[data-state="unreachable"] .heart { fill: var(--alarm); animation: breathe 1.1s ease-in-out infinite; }
+.core .aura { fill: none; }
+.core .orbit { animation: orbit 18s linear infinite; }
+.core .satellite { fill: var(--thought); }
+.core .glow { fill: var(--thought); opacity: 0.25; }
+.core .ripple { fill: none; stroke: var(--mind); stroke-width: 1.4; transform-box: fill-box; transform-origin: center; animation: ripple 1.1s ease-out forwards; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@keyframes breathe { 50% { opacity: 0.3; } }
+@keyframes ripple { from { transform: scale(1); opacity: 0.9; } to { transform: scale(4.4); opacity: 0; } }
+@keyframes beat { 50% { transform: scale(1.45); opacity: 0.55; } }
+h1 { margin: 0; font: 700 clamp(30px, 3.4vw, 48px)/1.02 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
+.saying p { margin: 8px 0 0; font-size: 14.5px; color: var(--soft); text-wrap: pretty; }
+.facts { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: 8px 38px; margin: 0; }
+.facts dt { font-size: 12.5px; color: var(--soft); }
+.facts dd { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; font: 700 21px/1.15 var(--display); }
+.facts small { flex-basis: 100%; font: 400 12.5px/1.3 var(--text); color: var(--soft); }
+.facts .some { font: 400 12.5px var(--text); color: var(--soft); }
+.pips { display: inline-flex; gap: 3px; align-self: center; }
+.pips i { width: 5px; height: 15px; border-radius: 1.5px; background: var(--base); }
+.pips i.on { background: var(--mind); }
+
+/* The latest minutes: the one lit screen of the page. */
+section { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .head { flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
-h2 { margin: 0; font: 700 18px/1.15 var(--display); }
+h2 { margin: 0; font: 700 17px/1.15 var(--display); }
 .aside, .value, .empty { font-size: 12.5px; color: var(--soft); }
-.legend { flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; }
+.live { background: var(--panel); border: 1px solid var(--hair); border-radius: 10px; padding: 14px 18px 8px; }
+.lanes { display: grid; grid-template-columns: 112px minmax(0, 1fr) 250px; column-gap: 14px; }
+.names > div, .reads > div { position: relative; display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.names .mind, .reads .mind { height: 60px; }
+.names .lane, .reads .lane { height: 26px; }
+.names .free, .reads .free { color: var(--faint); }
+.names .mind { align-items: flex-start; padding-top: 3px; font-weight: 600; }
+.names .mind i { position: absolute; right: 0; font-style: normal; font-weight: 400; font-size: 11px; line-height: 12px; color: var(--faint); }
+.scope { position: relative; min-width: 0; }
+.screen { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%); mask-image: linear-gradient(90deg, transparent 0, #000 9%); }
+.screen svg { display: block; width: 100%; }
+.minute, .between, .level { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.level { stroke-dasharray: 1 5; stroke: var(--base); }
+.trace, .halo { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.trace { stroke-width: 2; }
+.halo { stroke-width: 7; opacity: 0.16; }
+.lit { fill: var(--mind); opacity: 0.1; }
+.awake { stroke: var(--mind); } .asleep { stroke: var(--waiting); } .handed { stroke: var(--thought); } .wrong { stroke: var(--alarm); }
+.asleep.trace { stroke-width: 1.5; }
+.lost { fill: var(--alarm); opacity: 0.16; }
+.lost-line { stroke: var(--alarm); stroke-width: 2; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+.hit { fill: transparent; pointer-events: all; }
+.heads { position: absolute; inset: 0 0 auto 0; pointer-events: none; }
+.heads i { position: absolute; right: -4px; width: 8px; height: 8px; border-radius: 50%; animation: beat 1.7s ease-in-out infinite; }
+.heads .awake { background: var(--mind); box-shadow: 0 0 9px 2px rgba(212, 138, 39, 0.65); }
+.heads .asleep { background: var(--waiting); box-shadow: 0 0 7px 1px rgba(92, 120, 232, 0.55); animation-duration: 4.6s; }
+.heads .handed { background: var(--thought); box-shadow: 0 0 8px 2px rgba(20, 166, 181, 0.6); }
+.times { position: relative; height: 18px; overflow: hidden; font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.times div { position: absolute; inset: 0; will-change: transform; }
+.times span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
+.reads .doing-now { font: 700 17px/1 var(--display); }
+.reads .mind { flex-wrap: wrap; align-content: center; gap: 3px 8px; }
+.reads .mind .more { flex-basis: 100%; color: var(--soft); font-size: 12.5px; }
+.reads .who { display: none; color: var(--soft); }
+.reads .model { font: 700 14px/1 var(--display); }
+.reads .some, .tick { color: var(--soft); font-variant-numeric: tabular-nums; }
+.reads .mind .tick { font: 700 17px/1 var(--display); color: var(--ink); }
+
+/* Seven days and today, then what the mind says and does. */
+main { flex-wrap: wrap; align-items: flex-start; gap: 22px 36px; }
+.trail { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.stream { flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.legend { flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--soft); }
 .legend span { display: flex; align-items: center; gap: 6px; }
-.legend i { width: 11px; height: 11px; border-radius: 2px; }
+.legend i { position: relative; width: 14px; height: 10px; border-radius: 2px; background: var(--panel); overflow: hidden; }
 .rows { display: flex; flex-direction: column; gap: 6px; }
 .rows.past { gap: 2px; }
 .row { flex-wrap: wrap; align-items: center; gap: 2px 14px; }
 .label { flex: 0 0 132px; font-size: 13px; line-height: 1.15; }
-.past .label { font-size: 12.5px; }
+.past .label { font-size: 12.5px; color: var(--soft); }
 .label.today { font-weight: 600; }
 .track { flex: 999 1 300px; min-width: 0; }
 .value { flex: 0 0 112px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.strip { position: relative; background: var(--paper); border-radius: 3px; overflow: hidden; }
-.strip > * { position: absolute; }
+.strip { position: relative; background: var(--panel); border-radius: 3px; overflow: hidden; }
+.strip > *, .legend i > * { position: absolute; }
 .hour { top: 0; bottom: 0; width: 1px; background: var(--hair); }
 .now { top: 0; bottom: 0; width: 1px; background: var(--ink); }
-.span { top: 0; bottom: 0; border-radius: 2px; }
-.bar { bottom: 0; background: var(--acting); border-radius: 3px 3px 0 0; }
-.area { bottom: 0; background: rgba(37, 125, 224, 0.16); border-top: 2px solid var(--acting); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--acting); box-shadow: 0 0 0 2px var(--paper); transform: translate(-50%, 50%); }
+.span { border-radius: 2px; }
+.span.acting { top: 0; bottom: 0; background: var(--mind); }
+.span.waiting { bottom: 0; height: 2px; background: var(--waiting); border-radius: 0; }
+.span.unreachable { top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--alarm) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--alarm); }
+.span.handed { height: 4px; min-width: 3px; background: var(--thought); }
+.bar { bottom: 0; background: var(--mind); border-radius: 4px 4px 0 0; }
+.area { bottom: 0; background: rgba(212, 138, 39, 0.2); border-top: 2px solid var(--mind); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mind); box-shadow: 0 0 0 2px var(--panel); transform: translate(-50%, 50%); }
 .dot.event { top: 50%; transform: translate(-50%, -50%); }
-.dot.bad { background: var(--failed); }
-.limit { left: 0; right: 0; height: 1px; background: var(--soft); }
-.limit-name { left: 4px; padding: 1px 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.85); font-size: 11px; line-height: 1; color: var(--soft); }
-.axis { position: relative; height: 16px; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.dot.bad { background: var(--alarm); }
+.limit { left: 0; right: 0; height: 1px; background: var(--faint); }
+.limit-name { left: 4px; padding: 1px 3px; border-radius: 2px; background: var(--panel); font-size: 11px; line-height: 1; color: var(--soft); }
+.axis { position: relative; height: 16px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .axis span { position: absolute; top: 0; white-space: nowrap; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 18px 44px; }
 .lines { display: flex; flex-direction: column; gap: 7px; }
@@ -70,35 +153,48 @@ h2 { margin: 0; font: 700 18px/1.15 var(--display); }
 .line > :first-child { flex: 1 1 0; min-width: 0; }
 .figure { flex: 0 0 70px; text-align: right; font: 700 20px/1 var(--display); }
 .spark { position: relative; flex: 0 0 80px; height: 24px; border-bottom: 1px solid var(--base); }
-.spark i { position: absolute; bottom: 0; width: 8px; background: var(--acting); border-radius: 2px 2px 0 0; }
+.spark i { position: absolute; bottom: 0; width: 8px; background: var(--mind); border-radius: 2px 2px 0 0; }
 .meter { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
 .meter div:first-child { justify-content: space-between; }
-.meter .rail { height: 6px; border-radius: 3px; background: var(--pale); }
-.meter .rail i { display: block; height: 6px; border-radius: 3px; background: var(--acting); }
-blockquote { margin: 0; font: 600 20px/1.2 var(--display); overflow-wrap: anywhere; }
-.earlier, .acted { gap: 10px; font-size: 12.5px; line-height: 1.35; padding: 5px 0; border-top: 1px solid var(--hair); }
-.earlier { display: flex; }
-.when { flex: 0 0 50px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.meter .rail { height: 4px; border-radius: 2px; background: var(--hair); }
+.meter .rail i { display: block; height: 4px; border-radius: 2px; background: var(--soft); }
+blockquote { margin: 0; font-size: 16.5px; line-height: 1.42; overflow-wrap: anywhere; }
+.earlier, .acted { gap: 10px; font-size: 12.5px; line-height: 1.35; padding: 5px 0; border-top: 1px solid var(--hair); color: var(--soft); }
+.when { flex: 0 0 50px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .grow { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .doing { align-items: center; gap: 10px; padding: 2px 0 7px; }
 .tool { font-size: 12.5px; font-weight: 600; }
-.doing .tool { background: var(--pale); border-radius: 4px; padding: 1px 7px; }
+.doing .tool { border: 1px solid var(--mind); border-radius: 4px; padding: 0 7px; }
 .acted { align-items: center; }
-.acted .tool { flex: 0 0 62px; }
+.acted .tool { flex: 0 0 72px; color: var(--ink); }
 .code { font-family: var(--mono); }
 .one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ranked { display: flex; flex-direction: column; gap: 5px; }
 .ranked > div { align-items: center; gap: 12px; }
 .ranked .place { flex: 0 0 132px; font: 12.5px var(--mono); }
-.ranked .length { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--base); padding: 2px 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.ranked .length i { height: 10px; background: var(--acting); border-radius: 0 4px 4px 0; }
-footer { font-size: 12.5px; color: var(--soft); }
-svg { flex: 0 0 16px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 640px) {  /* on a phone: the name and the figure on one line, the strip below */
+.ranked .length { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--base); padding: 2px 0; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.ranked .length i { height: 6px; background: var(--mind); border-radius: 0 3px 3px 0; }
+footer, .wait { font-size: 12.5px; color: var(--faint); }
+.hint { position: fixed; z-index: 9; max-width: min(360px, 90vw); padding: 6px 9px; border: 1px solid var(--base); border-radius: 6px; background: #05080F; color: var(--ink); font-size: 12.5px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
+@media (min-width: 1081px) { .stream { border-left: 1px solid var(--hair); padding-left: 30px; } }
+@media (max-width: 980px) {  /* what the mind is goes below the sentence */
+  .moment { grid-template-columns: auto minmax(0, 1fr); }
+  .facts { grid-column: 1 / -1; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(150px, max-content)); }
+}
+@media (max-width: 760px) {  /* on a phone: each lane is read below the screen, each strip below its name */
+  .lanes { grid-template-columns: 74px minmax(0, 1fr); column-gap: 10px; }
+  .reads { grid-column: 1 / -1; padding: 8px 0 4px; }
+  .reads > div, .reads .mind, .reads .lane { height: auto; min-height: 22px; white-space: normal; }
+  .reads .who { display: inline; flex: 0 0 74px; }
+  .reads .mind .more { flex-basis: auto; }
+  .reads .free { display: none; }
+  .core { width: 64px; height: 64px; }
   .label { flex: 1 1 auto; }
   .value { flex: 0 1 auto; text-align: right; }
   .track { order: 3; flex-basis: 100%; }
-  .sheet { padding: 16px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .core .orbit, .core .heart, .heads i { animation: none; }
 }
 </style>
 </head>
@@ -120,6 +216,16 @@ const WORDS = {
   "Waking no. {count} of the day, begun at {clock}.": "Réveil n° {count} de la journée, commencé à {clock}.",
   "{count} wakings today.": "{count} réveils aujourd'hui.",
   "Last action {time} ago.": "Dernière action il y a {time}.",
+  "Model of the mind": "Modèle de l'esprit", "Level of thought": "Niveau de réflexion",
+  "Delegated thoughts": "Pensées déléguées", "{count} at work": "{count} au travail", "none at work": "aucune au travail",
+  "of {most} at most": "sur {most} au plus",
+  "Live": "En direct", "the last {minutes} minutes, as they pass": "les {minutes} dernières minutes, à mesure qu'elles passent",
+  "Mind": "Esprit", "acts": "agit", "thinks": "réfléchit", "waits": "attend",
+  "Acts": "Agit", "Thinks": "Réfléchit", "Waits": "Attend",
+  "Thought {number}": "Pensée {number}", "Free": "Libre",
+  "{count} actions per minute": "{count} actions par minute",
+  "at work": "au travail", "stopped by itself": "arrêtée d'elle-même", "stopped at its time limit": "arrêtée à sa limite de temps",
+  "stopped by the mind": "arrêtée par l'esprit", "cut": "coupée", "its model could not be reached": "son modèle était injoignable",
   "Seven days, then today in detail": "Sept jours, puis aujourd'hui en détail",
   "Acting": "Agit", "Waiting": "Attend", "Out of reach": "Injoignable", "Stopped": "Arrêté",
   "acting {time}": "agit {time}",
@@ -138,8 +244,8 @@ const WORDS = {
   "its own words, at {clock}": "ses propres mots, à {clock}",
   "Nothing recorded yet.": "Rien d'enregistré pour l'instant.",
   "Right now": "En ce moment", "then its latest actions": "puis ses dernières actions",
-  "for {time}": "depuis {time}", "No action under way.": "Aucune action en cours.",
-  "Succeeded": "Réussie", "Failed": "Échec",
+  "No action under way.": "Aucune action en cours.",
+  "Succeeded": "Réussie", "Failed": "Échec", "failed": "échec",
   "What keeps it busy": "Ce qui l'occupe",
   "actions per place, over the last hour": "actions par endroit, depuis une heure",
   "No action in the last hour.": "Aucune action depuis une heure.",
@@ -147,11 +253,22 @@ const WORDS = {
   "No memory kept yet.": "Aucun souvenir pour l'instant.",
   "Read-only page, served by the robot on the local network.": "Page en lecture seule, servie par le robot sur le réseau local.",
 };
-const COLOURS = { acting: "var(--acting)", waiting: "var(--waiting)", unreachable: "var(--unreachable)" };
+const SHAPES = "http://www.w3.org/2000/svg";
+const STILL = !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ORIGIN = Math.floor(Date.now() / 1000) - 3600;  // the moments of the screen are counted from here, to stay small
+const FRESH = 8;                                      // seconds: beyond, the page presumes nothing of what the robot does
+const LANE = 60, ROW = 26, ACT = 11, THINK = 32, SLEEP = 51;  // heights of the mind's lane and of a thought's, and its three levels
+const LEVELS = ["low", "medium", "high", "xhigh", "max"];
+const ENDED = { stopped: "stopped by itself", limit: "stopped at its time limit", ceased: "stopped by the mind",
+                cut: "cut", unreachable: "its model could not be reached" };
 const figures = new Intl.NumberFormat(FRENCH ? "fr-FR" : "en-US", { maximumFractionDigits: 1 });
 const strengths = new Intl.NumberFormat(FRENCH ? "fr-FR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-let state = null, misses = 0;
+let state = null, misses = 0, built = null, pointer = null;
+let ahead = -Infinity;     // how far the robot's clock is ahead of this one, as the freshest reading told it
+const lanes = new Map();   // the lane of each thought on the screen, kept as long as it is drawn
+const heart = { count: -1, last: null };
+const scope = { tails: [], drawn: 0, height: LANE };
 
 function say(text, values) {
   let said = (FRENCH && WORDS[text]) || text;
@@ -165,15 +282,25 @@ function el(tag, name, text, ...children) {
   made.append(...children.filter(Boolean));
   return made;
 }
-function placed(made, styles, hint) {
-  Object.assign(made.style, styles);
-  if (hint) made.title = hint;
+function shape(tag, name, given) {
+  const made = document.createElementNS(SHAPES, tag);
+  if (name) made.setAttribute("class", name);
+  for (const [key, value] of Object.entries(given || {})) made.setAttribute(key, value);
   return made;
 }
+function placed(made, styles, hint) {
+  Object.assign(made.style, styles);
+  if (hint) made.dataset.hint = hint;
+  return made;
+}
+function present() {  // the robot's clock at this moment: a state that is no longer renewed falls behind it
+  return Date.now() / 1000 + ahead;
+}
 function robot(at) { return new Date((at + state.offset) * 1000); }
-function clock(at) {
+function clock(at, seconds) {
   const hour = robot(at).getUTCHours(), minute = String(robot(at).getUTCMinutes()).padStart(2, "0");
-  return FRENCH ? hour + " h " + minute : String(hour).padStart(2, "0") + ":" + minute;
+  const more = seconds ? (FRENCH ? " min " : ":") + String(robot(at).getUTCSeconds()).padStart(2, "0") + (FRENCH ? " s" : "") : "";
+  return tied((FRENCH ? hour + " h " + minute : String(hour).padStart(2, "0") + ":" + minute) + more);
 }
 function dayName(at) {
   return new Intl.DateTimeFormat(FRENCH ? "fr-FR" : "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(robot(at));
@@ -181,56 +308,228 @@ function dayName(at) {
 function fullDate(at) {
   return new Intl.DateTimeFormat(FRENCH ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(robot(at));
 }
+function tied(text) { return text.replace(/ /g, "\u00a0"); }  // a number and its unit stay on one line
 function lasting(seconds) {
   seconds = Math.max(0, Math.round(seconds));
-  if (seconds < 90) return seconds + " s";
+  if (seconds < 90) return tied(seconds + " s");
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return minutes + " min";
+  if (minutes < 60) return tied(minutes + " min");
   const hours = Math.floor(minutes / 60), rest = String(minutes % 60).padStart(2, "0");
-  if (hours < 48) return hours + " h " + rest;
-  return Math.floor(hours / 24) + (FRENCH ? " j" : " d");
+  if (hours < 48) return tied(hours + " h " + rest);
+  return tied(Math.floor(hours / 24) + (FRENCH ? " j" : " d"));
+}
+function passing(seconds) {  // a time that is seen to pass, second by second
+  seconds = Math.max(0, Math.floor(seconds));
+  if (seconds < 60) return tied(seconds + " s");
+  if (seconds < 3600) return tied(Math.floor(seconds / 60) + " min " + String(seconds % 60).padStart(2, "0") + " s");
+  return tied(Math.floor(seconds / 3600) + " h " + String(Math.floor(seconds / 60) % 60).padStart(2, "0"));
+}
+function since(at) {  // a time that goes on being counted between two readings
+  const made = el("span", "tick", passing(present() - at));
+  made.dataset.since = at;
+  return made;
 }
 function part(value) { return (100 * value).toFixed(3) + "%"; }
 function icon(ok, label) {
-  const space = "http://www.w3.org/2000/svg", drawn = document.createElementNS(space, "svg");
-  drawn.setAttribute("width", "16"); drawn.setAttribute("height", "16");
-  drawn.style.stroke = ok ? "var(--fine)" : "var(--failed)";
+  const drawn = shape("svg", "icon" + (ok ? "" : " bad"), { width: 16, height: 16 });
   if (label) { drawn.setAttribute("role", "img"); drawn.setAttribute("aria-label", label); } else drawn.setAttribute("aria-hidden", "true");
-  const ring = document.createElementNS(space, "circle"), mark = document.createElementNS(space, "path");
-  ring.setAttribute("cx", "8"); ring.setAttribute("cy", "8"); ring.setAttribute("r", "6.2");
-  mark.setAttribute("d", ok ? "M5.2 8.3l1.9 1.9 3.7-4" : "M5.7 5.7l4.6 4.6M10.3 5.7l-4.6 4.6");
-  drawn.append(ring, mark);
+  drawn.append(shape("circle", "", { cx: 8, cy: 8, r: 6.2 }), shape("path", "", { d: ok ? "M5.2 8.3l1.9 1.9 3.7-4" : "M5.7 5.7l4.6 4.6M10.3 5.7l-4.6 4.6" }));
   return drawn;
 }
 function head(title, aside) { return el("div", "head", null, el("h2", "", title), aside ? el("div", "aside", aside) : null); }
 function row(label, track, value, today) {
   return el("div", "row", null, el("div", "label" + (today ? " today" : ""), label), el("div", "track", null, track), el("div", "value", value || ""));
 }
+function late() { return misses > 2 || present() - state.at > 30; }
 
 function header() {
-  const light = (ok, yes, no) => el("div", "light", null, icon(ok), el("span", "", say(ok ? yes : no)));
-  const age = Date.now() / 1000 - state.at;
-  const late = misses > 2 || age > 30;
-  return el("header", "", null,
-    el("div", "who", null, el("div", "name", "Daniel"),
-      el("div", "lights", null,
-        light(state.loop === "active", "Loop running", "Loop stopped"),
-        light(state.body === "active", "Container running", "Container stopped"),
-        light(state.now.state !== "unreachable", "Mind within reach", "Mind out of reach"))),
-    el("div", "clock" + (late ? " late" : ""), late ? say("No news from the robot for {time}", { time: lasting(age) })
-      : fullDate(state.at) + ", " + clock(state.at)));
+  const light = (ok, yes, no) => el("div", "light" + (ok ? "" : " bad"), null, icon(ok), el("span", "", say(ok ? yes : no)));
+  const told = late() ? el("div", "clock late", null, icon(false), el("span", "", say("No news from the robot for {time}", { time: lasting(present() - state.at) })))
+    : el("div", "clock", fullDate(state.at) + ", " + clock(state.at));
+  return [el("div", "who", null, el("div", "name", "Daniel"),
+    el("div", "lights", null,
+      light(state.loop === "active", "Loop running", "Loop stopped"),
+      light(state.body === "active", "Container running", "Container stopped"),
+      light(state.now.state !== "unreachable", "Mind within reach", "Mind out of reach"))), told];
 }
 
-function hero() {
-  const now = state.now, since = now.since === null ? null : lasting(state.at - now.since);
+function core() {  // the mind at the centre, lit when it is awake; one satellite for each thought at work
+  if (!heart.drawn) {
+    heart.drawn = shape("svg", "core", { viewBox: "-50 -50 100 100", "aria-hidden": "true" });
+    heart.orbit = shape("g", "orbit");
+    heart.ripples = shape("g");
+    heart.drawn.append(shape("circle", "ring", { r: 23 }), shape("circle", "way", { r: 38 }), heart.ripples,
+      shape("circle", "aura", { r: 15 }), shape("circle", "heart", { r: 8.5 }), heart.orbit);
+  }
+  heart.drawn.dataset.state = state.now.state;
+  const working = state.handed.working.length;
+  if (working !== heart.count) {
+    heart.orbit.replaceChildren(...Array.from({ length: working }, (_, index) => {
+      const angle = 2 * Math.PI * index / working - Math.PI / 2, x = (38 * Math.cos(angle)).toFixed(2), y = (38 * Math.sin(angle)).toFixed(2);
+      return [shape("circle", "glow", { cx: x, cy: y, r: 6.5 }), shape("circle", "satellite", { cx: x, cy: y, r: 3.4 })];
+    }).flat());
+    heart.count = working;
+  }
+  const latest = state.now.last_action_at;
+  if (!STILL && heart.last !== null && latest !== null && latest > heart.last) {  // each action is seen to leave the mind
+    const wave = shape("circle", "ripple", { r: 9 });
+    wave.addEventListener("animationend", () => wave.remove());
+    heart.ripples.append(wave);
+  }
+  heart.last = latest;
+  return heart.drawn;
+}
+
+function saying() {
+  const now = state.now, time = now.since === null ? null : lasting(state.at - now.since);
   const sentences = { acting: "Awake for {time}.", waiting: "Waiting for {time}.", unreachable: "Mind out of reach for {time}.",
-                      stopped: since ? "Stopped for {time}." : "Stopped.", never: "Not woken yet." };
+                      stopped: time ? "Stopped for {time}." : "Stopped.", never: "Not woken yet." };
   const more = [];
   if (now.state === "acting") more.push(say("Waking no. {count} of the day, begun at {clock}.", { count: now.wakings_today, clock: clock(now.since) }));
   else if (now.wakings_today) more.push(say("{count} wakings today.", { count: now.wakings_today }));
   if (now.last_action_at) more.push(say("Last action {time} ago.", { time: lasting(state.at - now.last_action_at) }));
   if (now.why) more.push(now.why);
-  return el("section", "hero", null, el("h1", "", say(sentences[now.state] || "Stopped.", { time: since })), el("p", "", more.join(" ")));
+  return [el("h1", "", say(sentences[now.state] || "Stopped.", { time })), el("p", "", more.join(" "))];
+}
+
+function facts() {
+  const mind = state.mind, working = state.handed.working, counted = new Map();
+  for (const thought of working) if (thought.model) counted.set(thought.model, (counted.get(thought.model) || 0) + 1);
+  const models = [...counted].map(([model, count]) => (count > 1 ? count + " × " : "") + model).join(", ");
+  const pips = el("span", "pips", null, ...LEVELS.map((level, index) => el("i", index <= LEVELS.indexOf(mind.level) ? "on" : "")));
+  pips.setAttribute("aria-hidden", "true");
+  const fact = (name, ...value) => el("div", "", null, el("dt", "", say(name)), el("dd", "", null, ...value));
+  return [fact("Model of the mind", el("span", "", mind.model || "–")),
+    fact("Level of thought", el("span", "", mind.level), pips),
+    fact("Delegated thoughts", el("span", "", working.length ? say("{count} at work", { count: working.length }) : say("none at work")),
+      el("span", "some", say("of {most} at most", { most: state.handed.most })), models ? el("small", "", models) : null)];
+}
+
+function near(from) {  // what the mind was doing since `from`, as the days tell it, whatever midnight cuts
+  const found = [];
+  for (const day of state.days.slice(-2)) for (const [start, end, kind] of day.segments) {
+    const last = found[found.length - 1];
+    if (end <= from) continue;
+    if (last && last[1] === start && last[2] === kind) last[1] = end; else found.push([Math.max(start, from), end, kind]);
+  }
+  return found;
+}
+
+function settle(thoughts) {  // each thought keeps its lane as long as it is on the screen
+  for (const number of [...lanes.keys()]) if (!thoughts.some((thought) => thought[0] === number)) lanes.delete(number);
+  for (const [number, start] of thoughts) {
+    if (lanes.has(number)) continue;
+    const taken = thoughts.filter(([other, , end]) => lanes.has(other) && (end === null || end > start)).map(([other]) => lanes.get(other));
+    let lane = 0;
+    while (taken.includes(lane)) lane += 1;
+    lanes.set(number, lane);
+  }
+}
+
+function monitor() {  // the latest minutes: the mind above, each thought at work below
+  const now = present(), span = state.live.span, from = now - span - 5, fresh = now - state.at <= FRESH;
+  const x = (at) => (at - ORIGIN).toFixed(2), told = state.handed, working = new Map(told.working.map((thought) => [thought.number, thought]));
+  const ending = new Map(told.today.map((thought) => [thought[0], thought]));
+  settle(told.live);
+  const rows = Math.max(Math.min(told.most, 3), 0, ...[...lanes.values()].map((lane) => lane + 1));
+  const height = LANE + rows * ROW, wide = [x(from - span), x(now + span)];
+  const drawn = [], hits = [], tails = [], heads = [];
+  for (let minute = Math.ceil(from / 60) * 60; minute <= now + 120; minute += 60) drawn.push(shape("line", "minute", { x1: x(minute), x2: x(minute), y1: 0, y2: height }));
+  for (const y of [ACT, THINK, SLEEP]) drawn.push(shape("line", "level", { x1: wide[0], x2: wide[1], y1: y, y2: y }));
+  for (let lane = 0; lane < rows; lane += 1) drawn.push(shape("line", "between", { x1: wide[0], x2: wide[1], y1: LANE + lane * ROW, y2: LANE + lane * ROW }));
+
+  // The mind: low when it waits, at mid-height when it thinks, high as long as an action runs.
+  const spans = near(from), acts = state.live.acts.map(([start, end, ok, tool]) => [start, end === null ? state.at : end, ok, tool, end === null]);
+  let awake = "", asleep = "", lit = "", wrong = "", level = null;
+  spans.forEach(([start, end, kind], index) => {
+    const before = spans[index - 1], after = spans[index + 1];
+    if (kind === "waiting") { asleep += "M" + x(start) + " " + SLEEP + "H" + x(end); level = SLEEP; }
+    if (kind === "unreachable") {
+      drawn.push(shape("rect", "lost", { x: x(start), y: 0, width: (end - start).toFixed(2), height: LANE }),
+        shape("line", "lost-line", { x1: x(start), x2: x(end), y1: THINK, y2: THINK }));
+      level = null;
+    }
+    if (kind !== "acting") return;
+    let path = "M" + x(start) + " " + (before && before[1] === start && before[2] === "waiting" ? SLEEP + "V" + THINK : THINK), reached = start, up = false;
+    for (const [began, ended, ok] of acts.filter((act) => act[1] > start && act[0] < end).sort((one, other) => one[0] - other[0])) {
+      const left = Math.max(began, start), right = Math.min(ended, end);
+      if (!ok) wrong += "M" + x(left) + " " + ACT + "H" + x(right);
+      if (up && left <= reached) { reached = Math.max(reached, right); continue; }
+      path += (up ? "H" + x(reached) + "V" + THINK : "") + "H" + x(left) + "V" + ACT;
+      reached = right; up = true;
+    }
+    if (up) path += "H" + x(reached) + (reached < end ? "V" + THINK : "");
+    level = up && reached >= end ? ACT : THINK;
+    path += "H" + x(end);
+    lit += path + "V" + LANE + "H" + x(start) + "Z";
+    awake += path + (after && after[0] === end && after[2] === "waiting" ? "V" + SLEEP : "");
+  });
+  const last = spans[spans.length - 1], going = last && last[1] >= state.at - 1 && level !== null;
+  const kind = level === SLEEP ? "asleep" : "awake";
+  drawn.push(shape("path", "lit", { d: lit }), shape("path", "halo asleep", { d: asleep }), shape("path", "trace asleep", { d: asleep }),
+    shape("path", "halo awake", { d: awake }), shape("path", "trace awake", { d: awake }), shape("path", "trace wrong", { d: wrong }));
+  if (going) {
+    for (const name of ["halo ", "trace "]) tails.push(shape("line", name + kind, { x1: x(state.at), x2: x(state.at), y1: level, y2: level }));
+    heads.push(placed(el("i", kind), { top: level - 4 + "px" }));
+  }
+  for (const [began, ended, ok, tool, running] of acts) {
+    const told = [tool, clock(began, true), running ? "…" : figures.format(Math.max(0.1, ended - began)) + " s"].concat(ok ? [] : [say("failed")]);
+    hits.push(placed(shape("rect", "hit", { x: x(began), y: 0, width: Math.max(ended - began, 2).toFixed(2), height: LANE }), {}, told.join(" · ")));
+  }
+
+  // Its thoughts: one line each from the moment it was handed its task, with a mark at each of its actions.
+  for (const [number, start, end, acted] of told.live) {
+    const lane = lanes.get(number), y = LANE + lane * ROW + ROW / 2, to = end === null ? state.at : end, known = ending.get(number) || [];
+    const line = "M" + x(Math.max(start, from - span)) + " " + y + "H" + x(to);
+    const marks = acted.map((at) => "M" + x(at) + " " + (y - 5) + "V" + (y + 5)).join("");
+    drawn.push(shape("path", "halo handed", { d: end === null ? line : "" }), shape("path", "trace handed", { d: line + marks }));
+    if (end !== null) drawn.push(shape("path", "trace " + (["cut", "unreachable", "limit"].includes(known[5]) ? "wrong" : "handed"), { d: "M" + x(end) + " " + (y - 7) + "V" + (y + 7) }));
+    if (end === null && fresh) {
+      for (const name of ["halo ", "trace "]) tails.push(shape("line", name + "handed", { x1: x(state.at), x2: x(state.at), y1: y, y2: y }));
+      heads.push(placed(el("i", "handed"), { top: y - 4 + "px" }));
+    }
+    const about = [say("Thought {number}", { number }), known[3], known[4], clock(start) + " – " + (end === null ? "…" : clock(end)), say(end === null ? "at work" : ENDED[known[5]] || "cut")];
+    const task = working.has(number) ? "\n" + working.get(number).task : "";
+    hits.push(placed(shape("rect", "hit", { x: x(Math.max(start, from - span)), y: y - ROW / 2, width: Math.max(to - Math.max(start, from - span), 2).toFixed(2), height: ROW }), {},
+      about.filter(Boolean).join(" · ") + task));
+  }
+  built.screen.style.height = height + "px";
+  built.screen.replaceChildren(...drawn, ...tails, ...hits);
+  built.heads.replaceChildren(...(fresh ? heads : []));
+  scope.tails = tails; scope.height = height; scope.drawn = now;
+
+  // Under the screen, the minutes of the robot's clock, which pass with it.
+  const room = built.times.clientWidth, every = room < 230 ? 300 : room < 470 ? 120 : 60;
+  built.minutes.replaceChildren(...Array.from({ length: Math.ceil((span + 240) / every) }, (_, index) => Math.ceil(from / every) * every + index * every)
+    .map((minute) => placed(el("span", "", clock(minute)), { left: part((minute - (now - span)) / span) })));
+
+  // On each side of the screen: whose lane it is, and what it is doing.
+  const under = state.live.acts.filter((act) => act[1] === null).pop(), finished = Math.max(state.now.since || 0, ...state.live.acts.map((act) => act[1] || 0));
+  const doing = { acting: under ? "Acts" : "Thinks", waiting: "Waits", unreachable: "Out of reach" }[state.now.state] || "Stopped";
+  const mind = el("div", "mind", null, el("span", "who", say("Mind")), el("span", "doing-now", say(doing) + (under && state.now.state === "acting" ? " · " + under[3] : "")),
+    state.now.state === "acting" ? since(under ? under[0] : finished) : state.now.since === null ? null : el("span", "some", lasting(state.at - state.now.since)),
+    state.now.state === "acting" ? el("span", "more", say("{count} actions per minute", { count: figures.format(state.today.rate_now) })) : null);
+  const name = el("div", "mind", say("Mind"), placed(el("i", "", say("acts")), { top: ACT - 6 + "px" }),
+    placed(el("i", "", say("thinks")), { top: THINK - 6 + "px" }), placed(el("i", "", say("waits")), { top: SLEEP - 6 + "px" }));
+  const names = [name], reads = [mind];
+  for (let lane = 0; lane < rows; lane += 1) {
+    const thought = told.working.find((one) => lanes.get(one.number) === lane);
+    names.push(el("div", "lane" + (thought ? "" : " free"), thought ? say("Thought {number}", { number: thought.number }) : say("Free")));
+    reads.push(thought ? placed(el("div", "lane", null, el("span", "who", say("Thought {number}", { number: thought.number })), thought.model ? el("span", "model", thought.model) : null,
+      thought.level ? el("span", "some", thought.level) : null, since(thought.since)), {}, thought.task) : el("div", "lane free"));
+  }
+  built.names.replaceChildren(...names);
+  built.reads.replaceChildren(...reads);
+  frame();
+}
+
+function frame() {  // between two readings, time goes on: the screen slides, what is under way grows
+  if (!state || !built) return;
+  const now = present(), span = state.live.span, reach = (Math.min(now, state.at + FRESH) - ORIGIN).toFixed(3);
+  built.screen.setAttribute("viewBox", (now - span - ORIGIN).toFixed(3) + " 0 " + span + " " + scope.height);
+  for (const tail of scope.tails) tail.setAttribute("x2", reach);
+  built.minutes.style.transform = "translateX(" + (-100 * (now - scope.drawn) / span).toFixed(4) + "%)";
+  built.heads.hidden = now - state.at > FRESH;
 }
 
 function strip(height, label, day, now, ...marks) {
@@ -243,12 +542,12 @@ function strip(height, label, day, now, ...marks) {
 }
 function band(day) {
   const whole = day.end - day.start;
-  return day.segments.map(([start, end, kind]) => placed(el("div", "span"), {
-    left: part((start - day.start) / whole), width: "calc(" + part((end - start) / whole) + " - 2px)", background: COLOURS[kind],
+  return day.segments.map(([start, end, kind]) => placed(el("div", "span " + kind), {
+    left: part((start - day.start) / whole), width: "calc(" + part((end - start) / whole) + " - " + (kind === "acting" ? 2 : 0) + "px)",
   }, say({ acting: "Acting", waiting: "Waiting", unreachable: "Out of reach" }[kind]) + ", " + clock(start) + " – " + clock(end)));
 }
 
-function trace() {
+function trail() {
   const days = state.days, today = days[days.length - 1], whole = today.end - today.start, measured = state.today;
   const at = (moment) => part((moment - today.start) / whole), quarter = 900 / whole;
   const past = days.slice(0, -1).map((day) => row(dayName(day.start), strip(9, dayName(day.start), day, false, band(day)),
@@ -264,15 +563,25 @@ function trace() {
   const limit = [placed(el("div", "limit"), { bottom: "80%" }),
     placed(el("div", "limit-name", say("summed up at {count} tokens", { count: figures.format(measured.thread_limit) })), { bottom: "calc(80% - 16px)" })];
   const events = (pairs, name) => pairs.map(([moment, text]) => placed(el("div", "dot event " + name), { left: at(moment) }, clock(moment) + " : " + text));
+  const ends = [], handed = state.handed.today.map(([number, start, end, model, level, how]) => {  // side by side when several worked together
+    let lane = ends.findIndex((free) => free <= start);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = end === null ? Infinity : end;
+    const from = Math.max(start, today.start), to = end === null ? state.at : end;
+    return placed(el("div", "span handed"), { left: at(from), width: part((to - from) / whole), top: 3 + 6 * lane + "px" },
+      [say("Thought {number}", { number }), model, level, clock(start) + " – " + (end === null ? "…" : clock(end)), say(end === null ? "at work" : ENDED[how] || "cut")].filter(Boolean).join(" · "));
+  });
   const axis = el("div", "axis", null, ...[0, 6, 12, 18, 24].map((hour) => placed(el("span", "", hour + " h"), {
     left: part(hour / 24), transform: "translateX(" + (hour === 0 ? "0" : hour === 24 ? "-100%" : "-50%") + ")" })));
-  const name = (kind, text) => el("span", "", null, placed(el("i"), { background: kind, boxShadow: "inset 0 0 0 1px " + (kind === "var(--paper)" ? "var(--base)" : kind) }), el("span", "", say(text)));
+  const name = (kind, text) => el("span", "", null, el("i", "", null, kind ? placed(el("b", "span " + kind), { left: 0, right: 0 }) : null), el("span", "", say(text)));
+  const lost = days.some((day) => day.segments.some((segment) => segment[2] === "unreachable")) || state.now.state === "unreachable";
   return el("section", "", null,
     el("div", "head", null, el("h2", "", say("Seven days, then today in detail")),
-      el("div", "legend", null, name(COLOURS.acting, "Acting"), name(COLOURS.waiting, "Waiting"), name(COLOURS.unreachable, "Out of reach"), name("var(--paper)", "Stopped"))),
+      el("div", "legend", null, name("acting", "Acting"), name("waiting", "Waiting"), lost ? name("unreachable", "Out of reach") : null, name("", "Stopped"))),
     el("div", "rows past", null, ...past),
     el("div", "rows", null,
       row(dayName(today.start), strip(16, dayName(today.start), today, true, band(today)), today.acting ? say("acting {time}", { time: lasting(today.acting) }) : "", true),
+      row(say("Delegated thoughts"), strip(Math.max(16, 6 * ends.length + 4), say("Delegated thoughts"), today, true, handed), say("{count} today", { count: handed.length })),
       row(say("Actions per minute"), strip(38, say("Actions per minute"), today, true, rate),
         state.now.state === "acting" ? say("{count} right now", { count: figures.format(measured.rate_now) }) : ""),
       row(say("Time to decide"), strip(38, say("Time to decide"), today, true, decide),
@@ -320,9 +629,8 @@ function thoughts() {
 
 function doing() {
   const under = state.doing;
-  const first = under ? el("div", "doing", null, el("div", "tool", under.tool), el("div", "grow code one-line", under.text), el("div", "aside", say("for {time}", { time: lasting(state.at - under.at) })))
+  const first = under ? el("div", "doing", null, el("div", "tool", under.tool), placed(el("div", "grow code one-line", under.text), {}, under.text), since(under.at))
     : el("div", "empty", say("No action under way."));
-  if (under) first.children[1].title = under.text;
   return el("section", "", null, head(say("Right now"), say("then its latest actions")),
     el("div", "", null, first, ...state.actions.map((action) => {
       const text = placed(el("div", "grow code one-line", action.text), {}, action.text);
@@ -337,21 +645,57 @@ function ranked(pairs, empty, shown) {
     el("div", "length", null, placed(el("i"), { width: (78 * value / top).toFixed(1) + "%" }), el("span", "", shown(value))))));
 }
 
+function build(page) {  // what stays from one reading to the next: the frame of the page, and what moves in it
+  built = { top: el("header"), heart: el("div"), saying: el("div", "saying"), facts: el("dl", "facts"),
+            names: el("div", "names"), reads: el("div", "reads"), heads: el("div", "heads"), times: el("div", "times"), minutes: el("div"),
+            screen: shape("svg", "", { preserveAspectRatio: "none", role: "img" }), trail: el("div", "trail"), stream: el("aside", "stream") };
+  const lately = say("the last {minutes} minutes, as they pass", { minutes: Math.round(state.live.span / 60) });
+  built.times.append(built.minutes);
+  page.replaceChildren(built.top,
+    el("section", "moment", null, built.heart, built.saying, built.facts),
+    el("section", "live", null, head(say("Live"), lately),
+      el("div", "lanes", null, built.names, el("div", "scope", null, el("div", "screen", null, built.screen), built.heads, built.times), built.reads)),
+    el("main", "", null, built.trail, built.stream),
+    el("footer", "", say("Read-only page, served by the robot on the local network.")));
+  built.screen.setAttribute("aria-label", say("Live") + ", " + lately);
+}
+
 function render() {
   const page = document.getElementById("page");
-  if (!state) return page.replaceChildren(el("p", "", say("The robot has not said anything yet.")));
-  if (document.querySelector(".strip:hover, .one-line:hover")) return;  // a hint is being read
+  if (!state) return page.replaceChildren(el("p", "wait", say("The robot has not said anything yet.")));
   document.documentElement.lang = FRENCH ? "fr" : "en";
+  if (!built) build(page);
   const kept = state.memories;
-  page.replaceChildren(header(),
-    el("main", "", null,
-      el("div", "trace", null, hero(), trace(), el("div", "pair", null, ability(), machine())),
-      el("aside", "sheet", null, thoughts(), doing(),
-        el("section", "", null, head(say("What keeps it busy"), say("actions per place, over the last hour")), ranked(state.busy, "No action in the last hour.", (value) => String(value))),
-        el("section", "", null, head(say("Memories"), kept.count ? say("the {count} strongest of {all}", { count: kept.strongest.length, all: kept.count }) : ""),
-          ranked(kept.strongest, "No memory kept yet.", (value) => strengths.format(value))))),
-    el("footer", "", say("Read-only page, served by the robot on the local network.")));
+  built.top.replaceChildren(...header());
+  if (!built.heart.firstChild) built.heart.append(core()); else core();
+  built.saying.replaceChildren(...saying());
+  built.facts.replaceChildren(...facts());
+  monitor();
+  built.trail.replaceChildren(trail(), el("div", "pair", null, ability(), machine()));
+  built.stream.replaceChildren(thoughts(), doing(),
+    el("section", "", null, head(say("What keeps it busy"), say("actions per place, over the last hour")), ranked(state.busy, "No action in the last hour.", (value) => String(value))),
+    el("section", "", null, head(say("Memories"), kept.count ? say("the {count} strongest of {all}", { count: kept.strongest.length, all: kept.count }) : ""),
+      ranked(kept.strongest, "No memory kept yet.", (value) => strengths.format(value))));
+  hinted();
 }
+
+// What a mark says is shown next to the pointer, or to the finger; it stays when the page is drawn again.
+const hint = el("div", "hint");
+hint.hidden = true;
+document.body.append(hint);
+function hinted() {
+  const under = pointer && document.elementFromPoint(pointer.x, pointer.y);
+  const found = under && under.closest && under.closest("[data-hint]");
+  hint.hidden = !found;
+  if (!found) return;
+  hint.textContent = found.dataset.hint;
+  const width = hint.offsetWidth, height = hint.offsetHeight;
+  hint.style.left = Math.max(6, Math.min(pointer.x + 14, window.innerWidth - width - 6)) + "px";
+  hint.style.top = (pointer.y + 20 + height > window.innerHeight ? pointer.y - height - 12 : pointer.y + 20) + "px";
+}
+for (const kind of ["pointermove", "pointerdown"]) document.addEventListener(kind, (event) => { pointer = { x: event.clientX, y: event.clientY }; hinted(); });
+document.documentElement.addEventListener("pointerleave", () => { pointer = null; hinted(); });
+window.addEventListener("scroll", () => { pointer = null; hinted(); }, { passive: true });
 
 async function refresh() {
   try {
@@ -359,13 +703,23 @@ async function refresh() {
     if (!answer.ok) throw new Error(answer.status);
     state = await answer.json();
     misses = 0;
+    ahead = Math.max(ahead, state.at - Date.now() / 1000);
   } catch (error) {
     misses += 1;
   }
   render();
 }
+function moving() {
+  if (!document.hidden) frame();
+  window.requestAnimationFrame(moving);
+}
 refresh();
 setInterval(refresh, 3000);
+setInterval(() => {  // the times that are counted go on between two readings
+  if (!state) return;
+  for (const made of document.querySelectorAll(".tick")) made.textContent = passing(present() - Number(made.dataset.since));
+}, 500);
+if (!STILL) window.requestAnimationFrame(moving);
 </script>
 </body>
 </html>

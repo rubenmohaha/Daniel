@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -29,10 +30,14 @@ def said(at, *parts, usage=None):
             "message": {"content": list(parts), **({"usage": usage} if usage else {})}}
 
 
-def result(at, ident, *texts):
-    return {"type": "user", "timestamp": stamp(at), "message": {"content": [
-        {"type": "tool_result", "tool_use_id": ident,
-         "content": [{"type": "text", "text": text} for text in texts]}]}}
+def result(at, ident, *texts, failed=False):
+    """A result as the official tool stores it: that of an action that failed is one text, marked as an error."""
+    part = {"type": "tool_result", "tool_use_id": ident}
+    if failed:
+        part.update({"content": "\n".join(texts), "is_error": True})
+    else:
+        part["content"] = [{"type": "text", "text": text} for text in texts]
+    return {"type": "user", "timestamp": stamp(at), "message": {"content": [part]}}
 
 
 def run(ident, command):
@@ -144,6 +149,18 @@ class WhatTheExchangesSay(unittest.TestCase):
                   said(100, run("a", "ls")), result(104, "a", "x\n[exit code 0]", "You feel:\nmotor 3 is hot"))
         self.assertEqual(self.exchanges.feelings, [(90, "energy low: 12 %"), (104, "motor 3 is hot")])
 
+    def test_what_daniel_felt_after_an_action_that_failed_is_found_too(self):
+        self.feed(said(100, run("a", "cat /nothing")),
+                  result(104, "a", "[exit code 1]", "You feel:\nmotor 3 is hot", "Your thoughts:\nThought 1 has stopped.",
+                         failed=True))
+        self.assertEqual(self.exchanges.feelings, [(104, "motor 3 is hot")])
+
+    def test_an_action_is_kept_with_when_it_began_when_it_ended_and_whether_it_failed(self):
+        self.feed(said(100, run("a", "ls")), result(104, "a", "x\n[exit code 0]"),
+                  said(110, run("b", "cat /nothing")), result(113, "b", "[exit code 1]", failed=True),
+                  said(120, run("c", "sleep 200")))
+        self.assertEqual(self.exchanges.acts, [[100, 104, True, "run"], [110, 113, False, "run"]])
+
     def test_the_action_under_way_is_the_one_that_has_no_result_yet(self):
         self.feed(said(100, run("a", "ls")), result(104, "a", "x"), said(110, run("b", "sleep 200")))
         self.assertEqual(self.exchanges.doing(since=0), {"at": 110, "tool": "run", "text": "sleep 200"})
@@ -215,6 +232,33 @@ class Collected(unittest.TestCase):
         self.assertEqual(state["capacity"]["success"][-1], 67)
         self.assertEqual(state["loop"], "active")
 
+    def test_the_latest_minutes_are_given_action_by_action_with_the_one_under_way(self):
+        lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 3000, "what": "woken"}])
+        lines(os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl"), [
+            said(NOON - 2000, run("a", "ls")), result(NOON - 1990, "a", "x"),  # too long ago to be drawn
+            said(NOON - 400, run("b", "sleep 150")), result(NOON - 250, "b", "x"),
+            said(NOON - 90, run("c", "cat /nothing")), result(NOON - 88, "c", "[exit code 1]", failed=True),
+            said(NOON - 30, run("d", "sleep 600"))])
+        self.assertEqual(self.state()["live"], {"span": 300, "acts": [
+            [NOON - 400, NOON - 250, True, "run"], [NOON - 90, NOON - 88, False, "run"], [NOON - 30, None, True, "run"]]})
+
+    def test_an_action_left_without_a_result_by_a_waking_that_has_ended_is_not_under_way(self):
+        lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 300, "what": "woken"}, {"at": NOON - 100, "what": "stopped"}])
+        lines(os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl"), [said(NOON - 200, run("a", "sleep 600"))])
+        self.assertEqual(self.state()["live"]["acts"], [])
+
+    def test_the_model_of_the_mind_is_the_one_the_loop_noted_last(self):
+        self.assertEqual(self.state()["mind"], {"model": None, "level": "medium"})
+        lines(os.path.join(self.mind, "wakings"), [
+            {"at": NOON - 900, "what": "started", "model": "first-model"}, {"at": NOON - 800, "what": "woken", "model": "first-model"},
+            {"at": NOON - 700, "what": "stopped"}, {"at": NOON - 600, "what": "started", "model": "second-model"},
+            {"at": NOON - 500, "what": "unreachable", "why": "usage limit reached"}])
+        self.assertEqual(self.state()["mind"]["model"], "second-model")
+
+    def test_the_level_of_thought_is_the_one_the_mind_has_set(self):
+        daniel_memory.keep(self.mind, "level.json", json.dumps({"level": "high"}))
+        self.assertEqual(self.state()["mind"]["level"], "high")
+
     def test_a_daniel_that_acted_before_the_loop_took_notes_is_not_said_never_to_have_woken(self):
         lines(os.path.join(self.mind, "journal"), [{"at": NOON - 700, "did": "run: ls [exit code 0]"}])
         now = self.state()["now"]
@@ -281,6 +325,97 @@ class Collected(unittest.TestCase):
         with open(path) as f:
             self.assertEqual(json.load(f), {"at": 1})
         self.assertEqual(os.stat(path).st_mode & 0o777, 0o644)
+
+
+class HandedOver(unittest.TestCase):
+    """What the page is given of the thoughts that the mind handed tasks to."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.mind = os.path.join(self.tmp, "mind")
+        os.makedirs(self.mind)
+        patch = mock.patch.object(view, "active", return_value="active")
+        patch.start()
+        self.addCleanup(patch.stop)
+        lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 9000, "what": "started", "model": "mind-model"},
+                                                   {"at": NOON - 8000, "what": "woken", "model": "mind-model"}])
+
+    def thought(self, number, started, task="Count what is here.", level="low", model=None, ended=None, how="stopped",
+                living=True, did=()):
+        """A thought as daniel_thoughts.py keeps it. Its program lives if `living`: it is then this very program."""
+        folder = os.path.join(self.mind, "thoughts", str(number))
+        os.makedirs(folder)
+        daniel_memory.keep(folder, "task.json", json.dumps({"task": task, "started": started, "level": level, "model": model}))
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
+        gone.wait()
+        daniel_memory.keep(folder, "pid", str(os.getpid() if living else gone.pid))
+        if ended is not None:
+            daniel_memory.keep(folder, "end.json", json.dumps({"ended": ended, "how": how, "words": "Done."}))
+        lines(os.path.join(folder, "journal"), [{"at": at, "did": "run: ls [exit code 0]"} for at in did])
+
+    def state(self, now=NOON, **env):
+        with mock.patch.dict(os.environ, env):
+            return view.Collector(self.mind).state(now)
+
+    def test_without_any_thought_none_is_at_work(self):
+        handed = self.state()["handed"]
+        self.assertEqual((handed["working"], handed["today"], handed["live"], handed["most"]), ([], [], [], 3))
+
+    def test_the_thoughts_at_work_are_given_with_their_model_and_their_level(self):
+        self.thought(1, NOON - 4000, ended=NOON - 3900)
+        self.thought(2, NOON - 300, task="Read every file\nunder /proc.", level="high", model="other-model")
+        self.thought(3, NOON - 40, level="low")
+        self.assertEqual(self.state()["handed"]["working"], [
+            {"number": 2, "since": NOON - 300, "model": "other-model", "level": "high", "task": "Read every file under /proc."},
+            {"number": 3, "since": NOON - 40, "model": "mind-model", "level": "low", "task": "Count what is here."}])
+
+    def test_the_task_of_a_thought_is_shown_shortened(self):
+        self.thought(1, NOON - 40, task="word " * 100)
+        self.assertEqual(len(self.state()["handed"]["working"][0]["task"]), view.ACTION_SHOWN)
+
+    def test_a_thought_whose_program_is_gone_is_not_at_work_even_before_its_end_is_noted(self):
+        self.thought(1, NOON - 300, living=False)
+        handed = self.state()["handed"]
+        self.assertEqual(handed["working"], [])
+        self.assertEqual(handed["today"], [[1, NOON - 300, NOON - 300, "mind-model", "low", "cut"]])
+
+    def test_the_most_that_may_work_at_a_time_is_the_one_of_the_configuration(self):
+        self.assertEqual(self.state(DANIEL_THOUGHTS="5")["handed"]["most"], 5)
+        self.assertEqual(self.state(DANIEL_THOUGHTS="many")["handed"]["most"], 3)
+
+    def test_the_thoughts_of_the_day_are_given_with_when_they_worked_and_how_they_ended(self):
+        self.thought(1, NOON - 90000, ended=NOON - 89000)  # the day before
+        self.thought(2, NOON - 4000, model="other-model", ended=NOON - 3900, how="limit")
+        self.thought(3, NOON - 300, level="high")
+        self.assertEqual(self.state()["handed"]["today"], [
+            [2, NOON - 4000, NOON - 3900, "other-model", "low", "limit"], [3, NOON - 300, None, "mind-model", "high", None]])
+
+    def test_a_thought_handed_over_under_another_model_of_the_mind_is_shown_as_that_one(self):
+        lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 2000, "what": "started", "model": "newer-model"}])
+        self.thought(1, NOON - 4000, ended=NOON - 3900)
+        self.thought(2, NOON - 1000, ended=NOON - 900)
+        self.assertEqual([thought[3] for thought in self.state()["handed"]["today"]], ["mind-model", "newer-model"])
+
+    def test_the_latest_minutes_of_the_thoughts_are_given_with_each_of_their_actions(self):
+        self.thought(1, NOON - 4000, ended=NOON - 3900, did=[NOON - 3950])  # too long ago to be drawn
+        self.thought(2, NOON - 900, ended=NOON - 200, how="ceased", did=[NOON - 800, NOON - 250, NOON - 220])
+        self.thought(3, NOON - 100, did=[NOON - 60, NOON - 20])
+        self.assertEqual(self.state()["handed"]["live"], [
+            [2, NOON - 900, NOON - 200, [NOON - 250, NOON - 220]], [3, NOON - 100, None, [NOON - 60, NOON - 20]]])
+
+    def test_the_actions_of_a_thought_are_read_as_they_come(self):
+        self.thought(1, NOON - 100, did=[NOON - 60])
+        collector = view.Collector(self.mind)
+        self.assertEqual(collector.state(NOON)["handed"]["live"][0][3], [NOON - 60])
+        lines(os.path.join(self.mind, "thoughts", "1", "journal"), [{"at": NOON - 5, "did": "run: ls [exit code 0]"}])
+        self.assertEqual(collector.state(NOON)["handed"]["live"][0][3], [NOON - 60, NOON - 5])
+
+    def test_a_folder_of_thoughts_that_cannot_be_read_stops_nothing(self):
+        os.makedirs(os.path.join(self.mind, "thoughts", "1"))
+        with open(os.path.join(self.mind, "thoughts", "1", "task.json"), "w") as f:
+            f.write("{ cut")
+        os.makedirs(os.path.join(self.mind, "thoughts", "workdir"))
+        self.assertEqual(self.state()["handed"]["working"], [])
 
 
 class Served(unittest.TestCase):

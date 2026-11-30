@@ -69,10 +69,10 @@ ssh -t USER@ROBOT "curl -fsSLo daniel.sh github.com/rubenmohaha/Daniel/raw/main/
 
 The script installs what is missing, sets Daniel up, pauses while you sign in to your Anthropic account, checks that Daniel cannot get out of its container, asks you to confirm that the robot is in a safe place, and starts Daniel. It then shows Daniel's first thought, and you can leave.
 
-From then on, any browser on the local network follows Daniel at `http://ROBOT:8642`: one page with what it is doing, its train of thought, and how it is getting on, day after day. The page only shows; it has no button.
+From then on, any browser on the local network follows Daniel at `http://ROBOT:8642`: one page with what it is doing at this second, which model it is, its thoughts at work, its train of thought, and how it is getting on, day after day. The page only shows; it has no button.
 
 <p align="center">
-  <img src="docs/assets/page.png" alt="The page on which a human follows Daniel: its state, seven days of acting and waiting, today in detail, its train of thought, its latest actions and its strongest memories" width="860">
+  <img src="docs/assets/page.png" alt="The page on which a human follows Daniel: its state, which model it is and its thoughts at work, the latest five minutes as they pass, seven days of acting and waiting, today in detail, its train of thought and its latest actions" width="860">
   <br><em>The page, here with sample data.</em>
 </p>
 
@@ -115,7 +115,7 @@ flowchart LR
 - **Eight instincts.** Protections (pain, fear, health), needs (hunger, sleep) and growth (curiosity, mastery, bond). They tell Daniel what to attend to, and are never a reason to think less carefully.
 - **A wall.** Daniel cannot change the system that hosts it, the loop that runs it, or its own instruction. The installer tries to break through the wall from the inside, and refuses to start Daniel if it gives way.
 
-The part that the project writes is under two thousand lines of Python, shell and one web page, with no dependency beyond Docker and the standard library. Everything else, Daniel writes.
+The part that the project writes is under two thousand five hundred lines of Python, shell and one web page, with no dependency beyond Docker and the standard library. Everything else, Daniel writes.
 
 ## Status
 

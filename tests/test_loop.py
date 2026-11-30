@@ -216,6 +216,18 @@ class Loop(unittest.TestCase):
                 daniel_loop.main()
         self.assertEqual([entry["what"] for entry in noted(tmp)], ["started"])
 
+    def test_the_loop_notes_which_model_the_mind_is_when_it_starts_and_when_it_wakes_it(self):
+        tmp = tempfile.mkdtemp()
+        fake_mind(tmp, "hello")
+        cfg = config(tmp)
+        with mock.patch.dict(os.environ, {"DANIEL_MODEL": cfg.model, "DANIEL_STATE_DIR": cfg.state_dir}), \
+                mock.patch.object(daniel_loop, "one_waking", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                daniel_loop.main()
+        daniel_loop.one_waking(cfg, "I", {})
+        self.assertEqual([(entry["what"], entry.get("model")) for entry in noted(tmp)],
+                         [("started", cfg.model), ("woken", cfg.model), ("stopped", None)])
+
     def test_model_must_be_pinned(self):
         with self.assertRaises(SystemExit):
             daniel_loop.Config({})
