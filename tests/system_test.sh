@@ -43,6 +43,19 @@ step "The wall"
 check "check-wall.sh reports that the wall holds" sh "$FIXED/check-wall.sh"
 check "check-wall.sh does not vouch for a container that does not answer" \
     sh -c "! DANIEL_CONTAINER=no-such-container sh '$FIXED/check-wall.sh'"
+# As administrator, Daniel can make in its container a folder named as the mind's: the name proves nothing.
+inside 'mkdir -p /var/lib/daniel/mind/thoughts/workdir'
+check "a folder that Daniel names as the mind's own, in its container, does not make the wall fail" sh "$FIXED/check-wall.sh"
+inside 'rm -rf /var/lib/daniel'
+check "check-wall.sh leaves nothing behind in the mind's folder" sh -c "! ls -A $MIND | grep -i wall"
+docker run --detach --rm --name daniel-test-given --volume "$MIND:$MIND:ro" debian:stable-slim sleep 600 >/dev/null
+check "a container that was given the mind's folder is seen from inside" sh -c \
+    "DANIEL_CONTAINER=daniel-test-given sh '$FIXED/check-wall.sh' | grep 'OPEN   the mind account is not visible'"
+docker rm --force daniel-test-given >/dev/null
+docker run --detach --rm --name daniel-test-given --volume "/var/lib/daniel:/srv/elsewhere:ro" debian:stable-slim sleep 600 >/dev/null
+check "one that was given a folder that holds it, under another name, is seen from outside" sh -c \
+    "DANIEL_CONTAINER=daniel-test-given sh '$FIXED/check-wall.sh' | grep 'OPEN   the mind account was not given to the container'"
+docker rm --force daniel-test-given >/dev/null
 
 step "The container"
 check "Daniel is administrator" same "$(inside 'id -u')" 0
