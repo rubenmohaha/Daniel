@@ -44,7 +44,7 @@ class Level(unittest.TestCase):
         patch = mock.patch.dict(os.environ, settings)
         patch.start()
         self.addCleanup(patch.stop)
-        for name in ("DANIEL_THOUGHT", "DANIEL_THOUGHTS", "DANIEL_THOUGHT_MINUTES", "CLAUDE_CODE_EFFORT_LEVEL",
+        for name in ("DANIEL_THOUGHT", "DANIEL_THOUGHTS", "DANIEL_THOUGHT_MINUTES", "DANIEL_MODELS", "CLAUDE_CODE_EFFORT_LEVEL",
                      "FAKE_CLAUDE_REFUSES", "FAKE_CLAUDE_REFUSES_LEVEL"):
             os.environ.pop(name, None)
         self.addCleanup(self.stop_what_is_left)

@@ -2,8 +2,10 @@
 """The thoughts of the mind: tasks that Daniel hands over, carried out while it goes on.
 
 With the tool `delegate`, the mind hands a task to a thought of its own. A
-thought is another call to the same model, through the official tool, with an
+thought is another call to a model, through the official tool, with an
 instruction of its own (thought-instruction.md) and the task as its message.
+The model is that of the mind, unless the mind chose another for it among
+those that the owner of the robot has listed (DANIEL_MODELS).
 It acts in the same container, with the tool `run`, and looks in Daniel's
 memories with the tool `recall`, without changing them: what must last is
 kept by the mind itself. It hands nothing over in its turn.
@@ -15,7 +17,8 @@ mind takes a task back with the tool `cease`.
 Each thought has a folder in the state of the loop, under `thoughts/`, named
 by its number:
 
-  task.json  the task, when it was handed over, and the level at which the thought thinks
+  task.json  the task, when it was handed over, the level at which the thought thinks,
+             and its model when it is not that of the mind
   lock       held by the program that carries the thought out, as long as it lives
   pid        the number of that program
   cease      present once the mind has asked that the thought stop
@@ -121,8 +124,8 @@ def forget(mind):
         shutil.rmtree(place(mind, number), ignore_errors=True)
 
 
-def hand_over(mind, task, most, env=None, level=None):
-    """Start a thought on a task, at a level of thought.
+def hand_over(mind, task, most, env=None, level=None, model=None):
+    """Start a thought on a task, at a level of thought, as the model of the mind or as another.
 
     Return (what the mind is told, whether it was refused, its number).
     """
@@ -135,7 +138,8 @@ def hand_over(mind, task, most, env=None, level=None):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)  # handed to the program below, which holds it from its first moment
         memories.keep(place(mind, number), "task.json",
-                      json.dumps({"task": task, "started": time.time(), "level": level}, ensure_ascii=False))
+                      json.dumps({"task": task, "started": time.time(), "level": level, "model": model},
+                                 ensure_ascii=False))
         program = subprocess.Popen(
             [sys.executable, os.path.abspath(__file__), str(number)], env=env, pass_fds=[lock],
             start_new_session=True,  # apart from the tools of the mind, which end with its waking
@@ -243,7 +247,8 @@ def carry_out(number, env=os.environ):
         with open(cfg.thought_instruction) as f:
             instruction = f.read().replace("{minutes}", f"{cfg.thought_minutes:g}")
         task = read(mind, number, "task.json")
-        words = loop.wake(cfg, instruction, task["task"], thought=number, level=task.get("level"))
+        words = loop.wake(cfg, instruction, task["task"], thought=number, level=task.get("level"),
+                          model=task.get("model"))
         outcome = {"how": "stopped", "words": words} if words is not None else \
                   {"how": "limit", "minutes": cfg.thought_minutes}
     except Stopped:

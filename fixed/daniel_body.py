@@ -29,7 +29,10 @@ Each action is noted in the mind's journal, and strengthens the memories that
 name what it touches.
 
 A thought of the mind is given this server too, with `run` and `recall` only:
-it hands nothing over, and thinks at the level it was started at.
+it hands nothing over, and thinks at the level it was started at. It is the
+model of the mind, or another that the mind chose for it among those that the
+owner of the robot has listed (DANIEL_MODELS): the description of `delegate`
+shows the list to the mind.
 Its actions are noted in a journal of its own, and change nothing in the
 memories: it looks, and the mind keeps.
 
@@ -49,8 +52,9 @@ After each call of a tool by the mind, the server adds what its thoughts that
 have ended since have found.
 
 Configuration: DANIEL_CONTAINER (default: daniel-body), DANIEL_DOCKER (default: docker),
-DANIEL_STATE_DIR (default: /var/lib/daniel/mind), DANIEL_THOUGHTS (default: 3) and
-DANIEL_THOUGHT_MINUTES (default: 60). DANIEL_THOUGHT is set to its number when the
+DANIEL_STATE_DIR (default: /var/lib/daniel/mind), DANIEL_THOUGHTS (default: 3),
+DANIEL_THOUGHT_MINUTES (default: 60), and DANIEL_MODEL and DANIEL_MODELS, the model of the
+mind and those that its thoughts can be besides (default: none). DANIEL_THOUGHT is set to its number when the
 server is started for a thought. To start a thought, the server passes on the rest of
 its environment, which the loop has filled with its own configuration.
 """
@@ -113,22 +117,36 @@ def limits(env=os.environ):
     return int(env.get("DANIEL_THOUGHTS", "3")), float(env.get("DANIEL_THOUGHT_MINUTES", "60"))
 
 
+def models(env=os.environ):
+    """The models that a thought can be: that of the mind first, then those that the owner has listed."""
+    names = [env.get("DANIEL_MODEL", "")] + env.get("DANIEL_MODELS", "").replace(",", " ").split()
+    return [name for place, name in enumerate(names) if name and name not in names[:place]]
+
+
+def named(names):
+    return ", ".join(f"`{name}`" for name in names)
+
+
 def offered(env=os.environ):
     """The tools offered: to the mind, or to one of its thoughts."""
     if env.get("DANIEL_THOUGHT"):
         return [tool for tool in TOOLS if tool["name"] in THOUGHT_TOOLS]
     most, minutes = limits(env)
+    others = models(env)  # the mind is shown them only when there is a choice
+    choice = f"With `model` you choose its model, one of {named(others)}; without it, it is yours, `{others[0]}`. " \
+        if len(others) > 1 else ""
     return TOOLS + [
         {
             "name": "delegate",
             "description": "Hand a task to a thought of yours. It works while you go on, and its last words "
                            "come back to you when it stops. With `effort` you set how much it thinks; without "
-                           f"it, it thinks as you do. At most {most} at a time; each is stopped "
+                           f"it, it thinks as you do. {choice}At most {most} at a time; each is stopped "
                            f"after {minutes:g} minutes.",
             "inputSchema": {
                 "type": "object",
                 "properties": {"task": {"type": "string"},
-                               "effort": {"type": "string", "enum": list(levels.LEVELS)}},
+                               "effort": {"type": "string", "enum": list(levels.LEVELS)},
+                               **({"model": {"type": "string", "enum": others}} if choice else {})},
                 "required": ["task"],
             },
         },
@@ -236,10 +254,14 @@ def act(name, arguments, container=None, docker=None, mind=None, thought=None):
     if name == "delegate" and given(arguments, "task"):
         task = arguments["task"].strip()
         try:
+            others = models()
             if arguments.get("effort", levels.AT_FIRST) not in levels.LEVELS:
                 told, refused = f"[not handed over: its level of thought is one of {levels.ONE_OF}]", True
+            elif "model" in arguments and arguments["model"] not in others:
+                told, refused = ("[not handed over: its model " + (f"is one of {named(others)}]" if len(others) > 1 else
+                                                                   f"can only be yours, {named(others)}]")), True
             else:
-                told, refused, number = thoughts.hand_over(mind, task, limits()[0],
+                told, refused, number = thoughts.hand_over(mind, task, limits()[0], model=arguments.get("model"),
                                                            level=arguments.get("effort") or levels.now(mind))
         except (OSError, ValueError) as error:
             return said(f"[the task could not be handed over: {error}]"), True

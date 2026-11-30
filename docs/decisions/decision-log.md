@@ -81,8 +81,9 @@ Ruben · version 0.1, 26 November 2026
 | D-63 | The official tool adds no tool of its own to the body's | 29 Nov 2026 | In force |
 | D-64 | The mind acts through one tool: the tool that wrote a file is withdrawn | 29 Nov 2026 | In force |
 | D-65 | A Daniel can be carried to another robot of the same kind: export and import | 29 Nov 2026 | In force |
-| D-66 | The mind can hand tasks to thoughts of its own, which work while it goes on | 29 Nov 2026 | In force |
+| D-66 | The mind can hand tasks to thoughts of its own, which work while it goes on | 29 Nov 2026 | Partly superseded by D-68 |
 | D-67 | The mind sets how much it thinks before each of its actions | 30 Nov 2026 | In force |
+| D-68 | The mind chooses the model of a thought among those its owner lists; its own model stays its owner's choice | 30 Nov 2026 | In force |
 
 ## Entries
 
@@ -601,6 +602,7 @@ Ruben · version 0.1, 26 November 2026
   - The page that follows Daniel shows the mind only, for now; the tasks handed over are not carried to another robot (D-65), since the loop is stopped before an export and a thought ends with the loop.
 - **Observed:** With the unmodified official tool (version 2.1.332) run against a local stand-in for Anthropic's service: the mind is sent five tools and its thought two; the thought acted while an action of the mind was running, and its last words came back with the result of that action; the two calls ran at the same time under one account folder. The system test checks the same on a real installation with the stand-in for the mind, and that no thought is left when the loop is stopped.
 - **Not verified:** Any of this with a real mind: what Daniel hands over, whether it checks what comes back, and whether its thoughts get in each other's way in one body. What three calls at once cost in subscription quota, and whether the subscription slows them down. The working memory that each program of the official tool takes on the robot. Nothing keeps two thoughts from using the same device at the same moment.
+- **Status:** Partly superseded by D-68: a thought is no longer always the model of the mind. The rest remains.
 
 #### D-67. The mind sets how much it thinks before each of its actions
 
@@ -619,6 +621,20 @@ Ruben · version 0.1, 26 November 2026
   - A thought does not change its level, and the level is not carried to another robot (D-65): a Daniel that is carried begins at `medium` there.
 - **Observed:** With the unmodified official tool (version 2.1.332) run against a local stand-in for Anthropic's service, through the loop's own code: three actions and a last reply took four requests, none for the change; the requests before `effort` asked for `medium` and those after for `low`, in one exchange; a level set in the environment won over the option, which is why the loop removes it; for a model name that the tool does not know, the level was still sent, and without the option the tool asked for `high`. Once with the pinned model, from the owner's computer, with a stand-in for Docker that runs nothing: the mind set `low`, was started again 1.1 seconds after the result of its call, went on with what it had planned and stopped by itself; the call that followed the change read from the cache all that the exchange held before it (3,068 tokens read, 269 new). The system test checks the stop and the new start on a real installation, with the stand-in for the mind.
 - **Not verified:** How many seconds a lower level saves on Daniel's spoken answers: its real exchanges are far longer than that trial's, and only `medium` and `low` were used with the real model. Whether the cache is kept in the same way when the exchange is long. What Daniel does with the choice, and whether it thinks less where it should not. What a local server does with the level it is sent.
+
+#### D-68. The mind chooses the model of a thought among those its owner lists; its own model stays its owner's choice
+
+- **Date:** 30 November 2026.
+- **Decision:** `delegate` takes an optional `model`. The owner of the robot lists, in the setting `DANIEL_MODELS`, the exact versions of the other models that a thought can be. The description of `delegate` then shows the mind the whole list, its own model first, and says which is its own: ``With `model` you choose its model, one of ...; without it, it is yours, ....`` A model that is not in the list is refused. Without `model`, a thought is the model of the mind, as before. Without the setting, nothing changes and the mind is told nothing of models. The model of the mind itself remains the owner's choice, in `DANIEL_MODEL`: the mind does not change it.
+- **Reason:** Ruben asked on 29 November 2026 whether Daniel could choose its model itself, "according to what it thinks necessary". Two ways were laid out: for the tasks it hands over, or for itself. On 30 November he decided: "we just give it the possibility to choose the model for the delegates, and I will choose its own model in the configuration. It must be able to see the list of available models."
+- **How it relates to D-45:** Which models a thought can be is a fact of the mind and of the loop: it is told. Only names are given. What each model is good at is not said: Daniel can hand the same task to each and compare.
+- **Interpretation:** These choices are mine.
+  - The list is the owner's, not found by the loop. The versions stay pinned, as the mind's is; the loop never handles the sign-in; and the official tool was not found to offer, without a screen, a documented way of listing what an account reaches. "Available" is therefore read as "allowed by the owner", who knows his subscription and pays for it.
+  - The list is in the description of the tool rather than in the starting instruction: it changes with the configuration of a robot, and the starting instruction is the same for all.
+  - A thought of another model receives the same instruction and the same two tools. If the model cannot be reached, the thought ends as any thought that could not be carried out, and the mind is told why.
+  - The mind may name its own model: it is in the list.
+- **Observed:** With the unmodified official tool (version 2.1.332) against a local stand-in for Anthropic's service: of two thoughts handed over by the body's tools, the one given another model sent its four requests to that model, the other sent its four to the model of the mind. From the owner's computer, with his own sign-in, the two other models tried (`claude-haiku-5-5` and `claude-opus-5-5`) each answered one word, at the level `low`. The system test checks on a real installation, with the stand-in for the mind, that a thought is started as the model that the mind chose.
+- **Not verified:** That the account of the robot reaches the same models as the owner's computer. What Daniel hands to which model, and whether it compares them. What a larger model costs in subscription quota. Whether each model accepts each of the five levels of thought.
 
 ### Terminology
 
