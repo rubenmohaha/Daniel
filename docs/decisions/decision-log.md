@@ -86,6 +86,7 @@ Ruben · version 0.1, 26 November 2026
 | D-68 | The mind chooses the model of a thought among those its owner lists; its own model stays its owner's choice | 30 Nov 2026 | Partly superseded by D-69 |
 | D-69 | The models that a thought can be are those that the official tool offers at that moment, and the mind can list them | 30 Nov 2026 | In force |
 | D-70 | The page says which model the mind is, shows its thoughts at work, and draws the latest minutes as they pass | 30 Nov 2026 | In force |
+| D-71 | The page shows what the mind and its thoughts ask of the model, day by day | 30 Nov 2026 | In force |
 
 ## Entries
 
@@ -673,6 +674,19 @@ Ruben · version 0.1, 26 November 2026
   - One thing the page missed is repaired: what Daniel felt after an action that failed, which the official tool stores in another form than the result of an action that succeeded.
 - **Observed:** The unit tests cover what the loop notes and what is collected. The program that collects the state was run once on the test robot, apart from the installed one and without writing anything, on the real records: it gave one thought at work with its level, the eight of the day, and the level of thought that Daniel had set; the model was not known there, since the loop that ran had been started before this change. The page was drawn by a browser without a window from invented data, in French and in English, at the width of a computer and at that of a phone, with the mind awake, waiting, out of reach and stopped, with none, two and three thoughts at work, and from the real state of the test robot.
 - **Not verified:** The page in a browser with a hand on the mouse, and how smoothly it moves on a phone. The page on a real installation of this version: the system test checks what is collected there, not what is drawn.
+
+#### D-71. The page shows what the mind and its thoughts ask of the model, day by day
+
+- **Date:** 30 November 2026.
+- **Decision:** The page of D-61 shows, for each of the seven days, how many calls the mind and its thoughts made to the model, how many tokens they sent and had it write, the share sent by the calls made in order to wait, and the share sent by the thoughts. This is for the human. Daniel is told nothing of it.
+- **Reason:** On 30 November 2026 Ruben asked whether Daniel works well. Among what I would watch, I named the way it waited for its tests: by short waits repeated one after the other, each of which sends the whole waking back to the model. He asked what I proposed; I proposed not to tell Daniel how to wait, which would be giving it a means, and to show its use of the model on the page, so that he sees by himself whether it drifts. He agreed.
+- **Interpretation:** These choices are mine.
+  - The counts are read in the exchanges that the official tool stores, where each call carries what it sent and wrote. A call stored in several parts is counted once.
+  - A call is said to be made in order to wait when its action begins with `sleep`. It is a plain rule, which a reader can check; a wait written otherwise is not counted.
+  - The page gives counts of tokens, not a cost: most tokens sent are read again from what the model had kept, and how a subscription weighs those is not known here.
+  - Daniel has an instinct that speaks of its energy, and nothing that lets it feel what its thinking uses. Whether it should feel it is left to Ruben; nothing was added.
+- **Observed:** Run once on the test robot, apart from the installed version and without writing anything: 111 calls and 2.9 million tokens sent on 28 November, 237 and 8.4 million on the 29th, 818 and 40.1 million on the 30th at the time of the reading, of which 30 percent were sent in order to wait and 21 percent by the thoughts.
+- **Not verified:** That the official tool goes on storing these counts in the same form.
 
 ### Terminology
 
