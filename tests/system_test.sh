@@ -133,6 +133,8 @@ assert state["memories"]["strongest"][0][0] == "first waking", state["memories"]
 assert state["actions"][0]["tool"] in ("run", "remember"), state["actions"]
 assert state["mind"] == {"model": "test-model-version", "level": "medium"}, state["mind"]
 assert state["handed"]["working"] == [] and state["handed"]["most"] == 3, state["handed"]
+assert sorted(state["use"]) == ["again", "calls", "sent", "thoughts", "waiting", "written"], state["use"]
+assert all(len(days) == 7 for days in state["use"].values()), state["use"]
 PYTHON
 systemctl stop daniel-loop
 check "its tools acted in the container, and it was given back its last words, its latest actions, its memories and what it feels" python3 - "$MIND/record" <<'PYTHON'

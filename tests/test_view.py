@@ -25,9 +25,16 @@ def stamp(at):
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(at)) + ".000Z"
 
 
-def said(at, *parts, usage=None):
-    return {"type": "assistant", "timestamp": stamp(at),
+def said(at, *parts, usage=None, call=None):
+    """What the mind said, as the official tool stores it: one entry for each part of one call to the model."""
+    return {"type": "assistant", "timestamp": stamp(at), **({"requestId": call} if call else {}),
             "message": {"content": list(parts), **({"usage": usage} if usage else {})}}
+
+
+def asked(new, again, written):
+    """What one call cost, as the official tool notes it: tokens sent anew, read again, and written."""
+    return {"input_tokens": new, "cache_read_input_tokens": again, "cache_creation_input_tokens": 0,
+            "output_tokens": written}
 
 
 def result(at, ident, *texts, failed=False):
@@ -325,6 +332,69 @@ class Collected(unittest.TestCase):
         with open(path) as f:
             self.assertEqual(json.load(f), {"at": 1})
         self.assertEqual(os.stat(path).st_mode & 0o777, 0o644)
+
+
+class AskedOfTheModel(unittest.TestCase):
+    """What the page is given of what the mind and its thoughts ask of the model."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.mind = os.path.join(self.tmp, "mind")
+        os.makedirs(self.mind)
+        self.exchange = os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl")
+        patch = mock.patch.object(view, "active", return_value="active")
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def use(self, now=NOON):
+        return view.Collector(self.mind).state(now)["use"]
+
+    def test_without_any_call_nothing_is_counted(self):
+        self.assertEqual(self.use(), {name: [None] * 7 for name in ("calls", "sent", "again", "written", "waiting", "thoughts")})
+
+    def test_the_calls_and_the_tokens_are_counted_day_by_day(self):
+        lines(self.exchange, [
+            said(NOON - 86400, run("a", "ls"), usage=asked(1000, 9000, 50)),
+            said(NOON - 300, run("b", "ls"), usage=asked(2000, 30000, 100)),
+            said(NOON - 200, {"type": "text", "text": "Done."}, usage=asked(500, 32000, 20))])
+        use = self.use()
+        self.assertEqual([use[name][-2:] for name in ("calls", "sent", "again", "written")],
+                         [[1, 2], [10000, 64500], [9000, 62000], [50, 120]])
+        self.assertEqual(use["calls"][:5], [None] * 5)
+
+    def test_a_call_stored_in_several_parts_is_counted_once_with_all_that_it_wrote(self):
+        lines(self.exchange, [
+            said(NOON - 300, {"type": "thinking", "thinking": "I look.", "signature": "x"}, usage=asked(2000, 30000, 4), call="one"),
+            said(NOON - 299, {"type": "text", "text": "I look."}, usage=asked(2000, 30000, 4), call="one"),
+            said(NOON - 298, run("a", "ls"), usage=asked(2000, 30000, 90), call="one"),
+            said(NOON - 200, run("b", "ls"), usage=asked(100, 32000, 10), call="two")])
+        use = self.use()
+        self.assertEqual([use[name][-1] for name in ("calls", "sent", "written")], [2, 64100, 100])
+
+    def test_what_is_sent_in_order_to_wait_is_what_the_calls_that_begin_by_sleeping_sent(self):
+        lines(self.exchange, [
+            said(NOON - 300, {"type": "text", "text": "I wait."}, usage=asked(1000, 29000, 5), call="one"),
+            said(NOON - 299, run("a", "sleep 29; ls /tmp"), usage=asked(1000, 29000, 10), call="one"),
+            said(NOON - 200, run("b", "ls /tmp; sleep 1"), usage=asked(1000, 9000, 10), call="two")])
+        self.assertEqual(self.use()["waiting"][-1], 75)
+
+    def test_what_its_thoughts_ask_is_counted_with_the_rest_and_as_their_share(self):
+        mine = said(NOON - 500, run("a", "ls"), usage=asked(1000, 29000, 10))
+        other = said(NOON - 400, run("b", "ls"), usage=asked(1000, 9000, 10))
+        mine["cwd"], other["cwd"] = os.path.join(self.mind, "workdir"), os.path.join(self.mind, "thoughts", "workdir")
+        lines(self.exchange, [mine])
+        lines(os.path.join(self.mind, ".claude", "projects", "thoughts-workdir", "two.jsonl"), [other])
+        use = self.use()
+        self.assertEqual([use[name][-1] for name in ("calls", "sent", "thoughts")], [2, 40000, 25])
+
+    def test_what_is_added_later_is_counted_once(self):
+        lines(self.exchange, [said(NOON - 300, run("a", "ls"), usage=asked(1000, 9000, 10), call="one")])
+        collector = view.Collector(self.mind)
+        self.assertEqual(collector.state(NOON)["use"]["calls"][-1], 1)
+        lines(self.exchange, [said(NOON - 299, run("b", "ls"), usage=asked(1000, 9000, 30), call="one"),
+                              said(NOON - 100, run("c", "ls"), usage=asked(1000, 10000, 10), call="two")])
+        use = collector.state(NOON)["use"]
+        self.assertEqual([use[name][-1] for name in ("calls", "sent", "written")], [2, 21000, 40])
 
 
 class HandedOver(unittest.TestCase):
