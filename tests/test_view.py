@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "fixed"))
 
 import daniel_memory  # noqa: E402
+import daniel_thoughts  # noqa: E402
 import daniel_view as view  # noqa: E402
 
 NOON = time.mktime((2026, 11, 28, 12, 0, 0, 0, 0, -1))  # noon on the robot's own clock
@@ -292,6 +293,18 @@ class Collected(unittest.TestCase):
         lines(os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl"), [mine])
         lines(os.path.join(self.mind, ".claude", "projects", "thoughts-workdir", "two.jsonl"), [other])
         self.assertEqual([thought["text"] for thought in self.state()["thoughts"]], ["I hand this over."])
+
+    def test_the_exchanges_of_a_thought_woken_where_the_mind_is_are_known_by_their_id(self):
+        lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 600, "what": "woken"}])
+        mine = said(NOON - 500, {"type": "text", "text": "I hand this over."}, usage=asked(1000, 29000, 10))
+        other = said(NOON - 400, {"type": "text", "text": "I am a thought at work."}, usage=asked(1000, 9000, 10))
+        mine.update({"cwd": "/self", "sessionId": "0b3f0f4e-2f0c-4f43-9e55-5d3c1a2b7c9d"})
+        other.update({"cwd": "/self", "sessionId": daniel_thoughts.session(7)})
+        lines(os.path.join(self.mind, ".claude", "projects", "-self", "one.jsonl"), [mine])
+        lines(os.path.join(self.mind, ".claude", "projects", "-self", "two.jsonl"), [other])
+        state = self.state()
+        self.assertEqual([thought["text"] for thought in state["thoughts"]], ["I hand this over."])
+        self.assertEqual((state["use"]["calls"][-1], state["use"]["thoughts"][-1]), (2, 25))
 
     def test_what_is_added_later_is_read_once(self):
         journal = os.path.join(self.mind, "journal")

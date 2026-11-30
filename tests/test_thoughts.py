@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+import uuid
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,9 +36,11 @@ class Thoughts(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.home = os.path.join(self.tmp, "self")
         self.mind = os.path.join(self.tmp, "mind")
+        self.where = os.path.join(self.tmp, "where")  # stands for the folder that setup makes on the robot
         os.makedirs(self.home)
+        os.makedirs(self.where)
         settings = {
-            "DANIEL_MODEL": "test-model-version", "DANIEL_STATE_DIR": self.mind,
+            "DANIEL_MODEL": "test-model-version", "DANIEL_STATE_DIR": self.mind, "DANIEL_WORKDIR": self.where,
             "DANIEL_CLAUDE": FAKE_CLAUDE, "DANIEL_DOCKER": FAKE_DOCKER, "FAKE_DOCKER_SELF": self.home,
             "FAKE_CLAUDE_REPLIES": os.path.join(self.tmp, "replies"),
             "FAKE_CLAUDE_RECORD": os.path.join(self.tmp, "record"),
@@ -121,8 +124,24 @@ class Thoughts(unittest.TestCase):
         instruction = argv[argv.index("--system-prompt") + 1]
         self.assertTrue(instruction.startswith("You are a thought of Daniel"), instruction[:80])
         self.assertIn("You are stopped after 60 minutes", instruction)
-        self.assertEqual(os.path.realpath(thought["cwd"]),
-                         os.path.realpath(os.path.join(self.mind, "thoughts", "workdir")))
+
+    def test_a_thought_is_woken_where_the_mind_is_and_its_exchange_bears_its_number(self):
+        self.thoughts_answer({"calls": [], "final": "done"}, {"calls": [], "final": "done"})
+        self.call("delegate", task="Count the files of /self.")
+        self.until(self.ended(1))
+        self.call("delegate", task="Count them again.")
+        self.until(self.ended(2))
+        first, second = self.thought_calls()
+        self.assertEqual(os.path.realpath(first["cwd"]), os.path.realpath(self.where))
+        sessions = [call["argv"][call["argv"].index("--session-id") + 1] for call in (first, second)]
+        self.assertEqual([str(uuid.UUID(session)) for session in sessions], sessions)  # ids that the official tool takes
+        self.assertEqual([session[-12:] for session in sessions], ["da71e1000001", "da71e1000002"])
+        self.assertNotEqual(sessions[0][:23], sessions[1][:23])
+        self.assertTrue(all(daniel_thoughts.is_session(session) for session in sessions))
+
+    def test_the_exchange_of_the_mind_is_not_taken_for_that_of_a_thought(self):
+        for ident in (str(uuid.uuid4()), "", None, 12, "da71e1000001", str(uuid.uuid4())[:24] + "da71e10000zz"):
+            self.assertFalse(daniel_thoughts.is_session(ident), ident)
 
     def test_a_thought_acts_and_looks_in_the_memories_but_keeps_nothing_and_hands_nothing_over(self):
         daniel_memory.remember(self.mind, "left wheel", "slower than the right one", now=time.time() - 3600)

@@ -38,6 +38,10 @@ refused() {  # refused "words of the reason" command...: the command must fail, 
 step "Setup"
 check "setup.sh succeeds" sh -c "cd '$FIXED' && DANIEL_QUIET=1 sh setup.sh"
 check "the container answers as soon as setup returns" inside true
+check "the folder in which the official tool is started is empty, and only the administrator can write in it" sh -c \
+    "[ \"\$(stat -c '%U %G %a' /self)\" = 'root root 755' ] && [ -z \"\$(ls -A /self)\" ]"
+check "the mind account can stand in it, and put nothing there" sh -c \
+    "runuser -u daniel-mind -- sh -c 'cd /self' && ! runuser -u daniel-mind -- touch /self/x"
 
 step "The wall"
 check "check-wall.sh reports that the wall holds" sh "$FIXED/check-wall.sh"
@@ -141,6 +145,7 @@ check "its tools acted in the container, and it was given back its last words, i
 import json, sys
 first, second = [json.loads(line) for line in open(sys.argv[1])][:2]
 assert first["stdin"] == "Begin.", first["stdin"]
+assert first["cwd"] == "/self" and "--session-id" not in first["argv"], (first["cwd"], first["argv"])
 assert first["tools"] == ["run", "remember", "recall", "delegate", "cease", "effort", "models"], first["tools"]
 assert first["results"][0]["content"][0]["text"].startswith("daniel\n"), first["results"]
 assert first["results"][3]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][3]
@@ -179,6 +184,8 @@ import json, sys
 thought = json.loads(open(sys.argv[1]).readline())
 argv = thought["argv"]
 assert thought["stdin"] == "Write the name of this machine in /self/handed-over.", thought["stdin"]
+assert thought["cwd"] == "/self", thought["cwd"]  # the working folder that the official tool tells it is a true one
+assert argv[argv.index("--session-id") + 1].endswith("da71e1000001"), argv
 assert thought["tools"] == ["run", "recall"], thought["tools"]
 assert argv[argv.index("--system-prompt") + 1].startswith("You are a thought of Daniel"), argv
 assert argv[argv.index("--model") + 1] == "test-model-version", argv
