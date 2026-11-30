@@ -124,7 +124,7 @@ check "its tools acted in the container, and it was given back its last words, i
 import json, sys
 first, second = [json.loads(line) for line in open(sys.argv[1])][:2]
 assert first["stdin"] == "Begin.", first["stdin"]
-assert first["tools"] == ["run", "remember", "recall", "delegate", "cease"], first["tools"]
+assert first["tools"] == ["run", "remember", "recall", "delegate", "cease", "effort"], first["tools"]
 assert first["results"][0]["content"][0]["text"].startswith("daniel\n"), first["results"]
 assert first["results"][3]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][3]
 assert second["stdin"] == ("Your last words:\nI am here.\n\nYour latest actions:\nrun: hostname [exit code 0]\n"
@@ -184,9 +184,37 @@ systemctl stop daniel-loop
 check "once the loop is stopped, no thought is left at work" sh -c "! pgrep -f 'daniel_thought[s].py'"
 check "that thought is noted as cut, for the mind to be told" sh -c \
     "grep -l '\"how\": \"cut\"' $MIND/thoughts/*/end.json"
+
+step "The mind sets how much it thinks, and goes on at once at the new level"
+cat > "$MIND/replies" <<'REPLY'
+{"calls": [{"name": "effort", "arguments": {"level": "low"}}, {"name": "run", "arguments": {"command": "hostname"}}], "final": "I am here."}
+REPLY
+chown daniel-mind "$MIND/replies"
+woken=$(wc -l < "$MIND/record")
+systemctl start daniel-loop
+check "the mind has been started twice within a minute" sh -c \
+    "for _ in \$(seq 60); do [ \$(wc -l < $MIND/record) -ge $((woken + 2)) ] && exit 0; sleep 1; done; exit 1"
+systemctl stop daniel-loop
+check "it was stopped where it set its level, and went on in the same exchange at the new one" \
+    python3 - "$MIND/record" "$woken" <<'PYTHON'
+import json, sys
+lines = open(sys.argv[1]).read().splitlines()[int(sys.argv[2]):]
+first, second = json.loads(lines[0]), json.loads(lines[1])
+option = lambda call, name: call["argv"][call["argv"].index(name) + 1]
+assert option(first, "--effort") == "medium" and "--resume" not in first["argv"], first["argv"]
+texts = [result["content"][0]["text"] for result in first["results"]]
+assert texts == ["Your level of thought goes from `medium` to `low`."], texts
+assert option(second, "--effort") == "low" and option(second, "--resume") == first["exchange"], second["argv"]
+assert second["stdin"] == "You go on, at `low`.", second["stdin"]
+assert second["results"][0]["content"][0]["text"].startswith("daniel\n"), second["results"]
+PYTHON
+check "its level is kept for its next wakings, and noted among its actions" sh -c \
+    "grep -q '\"level\": \"low\"' $MIND/level.json && grep -q '\"did\": \"effort: low\"' $MIND/journal"
+check "the mind account alone can read it" same "$(stat -c '%U %a' "$MIND/level.json")" "daniel-mind 600"
+
 # The later steps find the mind as the first waking left it.
 cp /tmp/daniel-replies "$MIND/replies" && chown daniel-mind "$MIND/replies"
-rm -rf "$MIND/thoughts" "$MIND/replies.thoughts" "$MIND/record.thoughts"
+rm -rf "$MIND/thoughts" "$MIND/replies.thoughts" "$MIND/record.thoughts" "$MIND/level.json" "$MIND/level.paused" "$MIND/record.exchanges"
 inside 'rm -f /self/handed-over'
 
 step "The page on which a human follows Daniel"
