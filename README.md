@@ -15,6 +15,7 @@
 <p align="center">
   <a href="#the-first-five-minutes">The first five minutes</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#following-daniel">Following Daniel</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#status">Status</a> ·
   <a href="#where-this-is-going">Where this is going</a> ·
@@ -28,6 +29,11 @@
 Daniel places a language model in a Linux machine and tells it nothing about that machine: no list of devices, no drivers, no description of what it can sense or do. It is given seven tools, a memory that fades, eight instincts and the duty to obey humans. Everything else it discovers by experiment and writes down for itself.
 
 The aim is a robot that needs no description written by a human: the same code on any body, and a body that can change without anyone rewriting anything.
+
+<p align="center">
+  <a href="#following-daniel"><img src="docs/assets/live.gif" alt="The latest five minutes of Daniel as they pass on its page: the line of the mind rises each time an action runs and comes down while it thinks; under it, one line for each thought it handed a task to, with a mark at each of its actions" width="860"></a>
+  <br><em>Daniel as it happens: its mind thinking and acting, and the thoughts it handed tasks to. Sample data, twenty times faster than it passes.</em>
+</p>
 
 ## The first five minutes
 
@@ -69,12 +75,7 @@ ssh -t USER@ROBOT "curl -fsSLo daniel.sh github.com/rubenmohaha/Daniel/raw/main/
 
 The script installs what is missing, sets Daniel up, pauses while you sign in to your Anthropic account, checks that Daniel cannot get out of its container, asks you to confirm that the robot is in a safe place, and starts Daniel. It then shows Daniel's first thought, and you can leave.
 
-From then on, any browser on the local network follows Daniel at `http://ROBOT:8642`: one page with what it is doing at this second, which model it is, its thoughts at work, its train of thought, and how it is getting on, day after day. The page only shows; it has no button.
-
-<p align="center">
-  <img src="docs/assets/page.png" alt="The page on which a human follows Daniel: its state, which model it is and its thoughts at work, the latest five minutes as they pass, seven days of acting and waiting, today in detail, its train of thought and its latest actions" width="860">
-  <br><em>The page, here with sample data.</em>
-</p>
+From then on, any browser on the local network follows Daniel at `http://ROBOT:8642` (see [Following Daniel](#following-daniel)).
 
 To stop Daniel: `sudo systemctl disable --now daniel-loop`.
 
@@ -82,6 +83,30 @@ To stop Daniel: `sudo systemctl disable --now daniel-loop`.
 > Daniel is administrator inside its container and is handed nearly every device of the machine. Use a machine you can afford to lose, in a place where a robot acting on its own is safe. Until it has managed to communicate with a human, Daniel does not stop, and uses your subscription quota continuously.
 
 See [the fixed part](fixed/README.md) for what the script does, step by step, and for the same setup done by hand.
+
+## Following Daniel
+
+The robot serves one page on its local network. It only shows: it has no button, and Daniel is told nothing of what it shows. What is lit is awake: one warm colour for the mind, a second one for the thoughts it hands tasks to, a low cool line for a wait, a fourth colour for what went wrong.
+
+<p align="center">
+  <img src="docs/assets/page.png" alt="The whole page: the state of Daniel in one sentence, the latest five minutes, seven days of acting and waiting, today in detail, what it can do and what it asks of the model day by day, its train of thought, its latest actions, the places that keep it busy and its strongest memories" width="860">
+  <br><em>The page, here with sample data.</em>
+</p>
+
+The first line says what Daniel is doing, which model its mind is, the level of thought it has set for itself, and how many of its thoughts are at work:
+
+<p align="center">
+  <img src="docs/assets/states.png" alt="The first line of the page in three states: awake with two thoughts at work, waiting, and mind out of reach, each with the model of the mind, its level of thought and its thoughts at work" width="860">
+</p>
+
+Below it:
+
+- **The latest five minutes, as they pass.** The line of the mind is low when it waits, at mid-height when it thinks and high as long as an action runs, so the time it takes to think is seen between two actions. Each thought at work has a line of its own, with its model and its level.
+- **Seven days, then today in detail**: when it acted, waited or could not be reached, when its thoughts worked, its actions per minute, the time it takes to decide, what it reported feeling and what failed.
+- **What it can do, and what it asks of the model**, day by day: the programs it wrote and used again, the share of its actions that succeeded, and the calls and tokens that all this took.
+- **What it is thinking and doing**: the summary of its latest reasoning, the action under way, the places that keep it busy and its strongest memories.
+
+How the page is made, and what it cannot know, is in [the fixed part](fixed/README.md#following-daniel-on-a-page).
 
 ## How it works
 
