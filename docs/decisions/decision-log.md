@@ -85,6 +85,7 @@ Ruben · version 0.1, 26 November 2026
 | D-67 | The mind sets how much it thinks before each of its actions | 30 Nov 2026 | In force |
 | D-68 | The mind chooses the model of a thought among those its owner lists; its own model stays its owner's choice | 30 Nov 2026 | Partly superseded by D-69 |
 | D-69 | The models that a thought can be are those that the official tool offers at that moment, and the mind can list them | 30 Nov 2026 | In force |
+| D-70 | The page says which model the mind is, shows its thoughts at work, and draws the latest minutes as they pass | 30 Nov 2026 | In force |
 
 ## Entries
 
@@ -652,6 +653,26 @@ Ruben · version 0.1, 26 November 2026
   - Nothing limits which model a thought can be any more. A thought on the largest model uses far more of the subscription quota than one on the mind's.
 - **Observed:** With the unmodified official tool (version 2.1.332) on the owner's computer, with his own sign-in, through the code of the body's tools: thirteen models were named in 1.3 seconds, the mind's own marked, without any call to a model and with nothing stored. A name that does not exist was refused by the official tool before any model was called ("There's an issue with the selected model ... It may not exist or you may not have access to it"). An older model that takes no level of thought, asked at `medium`, answered. Asked in the same way under the mind account of the test robot, the official tool named the same thirteen. The official tool keeps a catalogue of its own, fetched again about every hour, in which each model names the oldest version of the tool that can use it. The system test asks for the list through the tool as it is installed, under the mind account, with the stand-in.
 - **Not verified:** How soon a new model appears in the list, and whether the official tool on the robot must be updated for it. What Daniel does with thirteen names, and what it costs.
+
+#### D-70. The page says which model the mind is, shows its thoughts at work, and draws the latest minutes as they pass
+
+- **Date:** 30 November 2026.
+- **Decision:** The page of D-61 now says which model the mind is and at which level it thinks, how many of its thoughts are at work, out of how many at most, and as which model and at which level each one works. It is drawn anew: one dark screen, on which the latest five minutes pass under the eye, second by second, for the mind and for each thought at work. It still only shows.
+- **Reason:** Ruben, on 30 November 2026: "I find that the part 'out of reach' never appears in the interface. I also want to know how many agents are in use and on which model, and on which model it runs at the moment, and I would like to rework the graphical interface to have something more dynamic and futuristic."
+- **How:** The loop notes the model of the mind each time it starts and each time it wakes the mind. The program that collects the state reads the level that the mind has set and the folder of each thought: its task, its model, its level, when it started and ended, and its journal. The page reads the state every three seconds, as before; between two readings it lets time go on by itself.
+- **How it relates to D-45:** Nothing is said to Daniel. The page is for the human; Daniel can open it, as D-61 noted, and reads on it nothing about its body, and nothing about its mind that its tools do not already tell it.
+- **Interpretation:** These choices are mine.
+  - "Out of reach" never appeared because it never happened: on the test robot the loop had noted 66 starts, wakings and ends, and never a mind out of reach. The page names that state under the seven days only when it occurred in them; when it occurs, it is said in the title, in the first line of the page and on the screen of the latest minutes.
+  - The model shown is the one the loop was started with, as the loop notes it, and not the setting, which the owner may have changed since. The model of a thought is the name that the mind gave for it, or the model of the mind.
+  - Whether a thought is at work is read from the number of its program, not from its lock, which the tools of the mind try.
+  - The mind is drawn as a line with three heights: low when it waits, at mid-height when it thinks, high as long as an action runs. The time it takes to think, which is why Ruben asked for the level of thought (D-67), is then seen between two actions. Each thought is a line with a mark at each of its actions.
+  - The page is dark and has four colours: one for the mind awake, one for its thoughts, one for a wait, one for what went wrong. They were checked by computation for readers who do not tell red from green. A number is never told by its colour alone.
+  - Only the screen of the latest minutes, the mark of the state and the times that are being counted move. A browser set to reduce motion gets a page that is drawn at each reading only.
+  - The thoughts are named "delegated thoughts" on the page; Ruben calls them agents.
+  - What a thought says is still not shown.
+  - One thing the page missed is repaired: what Daniel felt after an action that failed, which the official tool stores in another form than the result of an action that succeeded.
+- **Observed:** The unit tests cover what the loop notes and what is collected. The program that collects the state was run once on the test robot, apart from the installed one and without writing anything, on the real records: it gave one thought at work with its level, the eight of the day, and the level of thought that Daniel had set; the model was not known there, since the loop that ran had been started before this change. The page was drawn by a browser without a window from invented data, in French and in English, at the width of a computer and at that of a phone, with the mind awake, waiting, out of reach and stopped, with none, two and three thoughts at work, and from the real state of the test robot.
+- **Not verified:** The page in a browser with a hand on the mouse, and how smoothly it moves on a phone. The page on a real installation of this version: the system test checks what is collected there, not what is drawn.
 
 ### Terminology
 

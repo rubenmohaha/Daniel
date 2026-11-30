@@ -201,7 +201,9 @@ for _ in range(30):
     time.sleep(1)
 working = [(thought["model"], thought["task"]) for thought in state["handed"]["working"]]
 assert working == [("other-model-version", "Watch what comes.")], state["handed"]
-assert [thought[0] for thought in state["handed"]["live"]] == [state["handed"]["working"][0]["number"]], state["handed"]
+lately = {thought[0]: thought for thought in state["handed"]["live"]}  # with those that ended a moment ago
+assert lately[state["handed"]["working"][0]["number"]][2] is None, state["handed"]
+assert {thought[3] for thought in state["handed"]["today"] if thought[2]} == {"test-model-version"}, state["handed"]
 PYTHON
 systemctl stop daniel-loop
 check "once the loop is stopped, no thought is left at work" sh -c "! pgrep -f 'daniel_thought[s].py'"

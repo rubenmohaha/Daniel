@@ -236,11 +236,11 @@ class Collected(unittest.TestCase):
         lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 3000, "what": "woken"}])
         lines(os.path.join(self.mind, ".claude", "projects", "workdir", "one.jsonl"), [
             said(NOON - 2000, run("a", "ls")), result(NOON - 1990, "a", "x"),  # too long ago to be drawn
-            said(NOON - 700, run("b", "sleep 150")), result(NOON - 550, "b", "x"),
+            said(NOON - 400, run("b", "sleep 150")), result(NOON - 250, "b", "x"),
             said(NOON - 90, run("c", "cat /nothing")), result(NOON - 88, "c", "[exit code 1]", failed=True),
             said(NOON - 30, run("d", "sleep 600"))])
-        self.assertEqual(self.state()["live"], {"span": 600, "acts": [
-            [NOON - 700, NOON - 550, True, "run"], [NOON - 90, NOON - 88, False, "run"], [NOON - 30, None, True, "run"]]})
+        self.assertEqual(self.state()["live"], {"span": 300, "acts": [
+            [NOON - 400, NOON - 250, True, "run"], [NOON - 90, NOON - 88, False, "run"], [NOON - 30, None, True, "run"]]})
 
     def test_an_action_left_without_a_result_by_a_waking_that_has_ended_is_not_under_way(self):
         lines(os.path.join(self.mind, "wakings"), [{"at": NOON - 300, "what": "woken"}, {"at": NOON - 100, "what": "stopped"}])
@@ -398,10 +398,10 @@ class HandedOver(unittest.TestCase):
 
     def test_the_latest_minutes_of_the_thoughts_are_given_with_each_of_their_actions(self):
         self.thought(1, NOON - 4000, ended=NOON - 3900, did=[NOON - 3950])  # too long ago to be drawn
-        self.thought(2, NOON - 900, ended=NOON - 400, how="ceased", did=[NOON - 800, NOON - 500, NOON - 450])
+        self.thought(2, NOON - 900, ended=NOON - 200, how="ceased", did=[NOON - 800, NOON - 250, NOON - 220])
         self.thought(3, NOON - 100, did=[NOON - 60, NOON - 20])
         self.assertEqual(self.state()["handed"]["live"], [
-            [2, NOON - 900, NOON - 400, [NOON - 500, NOON - 450]], [3, NOON - 100, None, [NOON - 60, NOON - 20]]])
+            [2, NOON - 900, NOON - 200, [NOON - 250, NOON - 220]], [3, NOON - 100, None, [NOON - 60, NOON - 20]]])
 
     def test_the_actions_of_a_thought_are_read_as_they_come(self):
         self.thought(1, NOON - 100, did=[NOON - 60])
