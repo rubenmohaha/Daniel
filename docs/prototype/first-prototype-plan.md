@@ -92,7 +92,7 @@ The fixed part calls the official tool under the mind account, without a screen,
 
 - the pinned model version;
 - the tool's own capabilities to act on the machine switched off. If they were left on, the mind would act outside the container, under the mind account, and could reach the sign-in;
-- one tool of the fixed part instead, `run`, which runs a command inside Daniel's container, and nowhere else. A second tool, which wrote a file there, was withdrawn (D-64). Since 29 November 2026 the mind can also hand a task to a thought of its own, which acts through the same tool while the mind goes on (D-66), and since 30 November 2026 it sets how much it thinks before each of its actions (D-67).
+- one tool of the fixed part instead, `run`, which runs a command inside Daniel's container, and nowhere else. A second tool, which wrote a file there, was withdrawn (D-64). Since 29 November 2026 the mind can also hand a task to a thought of its own, which acts through the same tool while the mind goes on (D-66), and since 30 November 2026 it sets how much it thinks before each of its actions (D-67) and chooses the model of a thought among those its owner lists (D-68).
 
 ### 3. The loop
 

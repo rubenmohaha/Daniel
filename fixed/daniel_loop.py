@@ -58,6 +58,8 @@ Configuration, read from the environment (see daniel.env.example):
   DANIEL_THOUGHTS    thoughts at work at the same time, at most   (default: 3)
   DANIEL_THOUGHT_MINUTES     a thought is stopped beyond this    (default: 60)
   DANIEL_THOUGHT_INSTRUCTION path of the instruction of a thought (default: next to this file)
+  DANIEL_MODELS      pinned versions of the other models that a thought can be, as the mind
+                     chooses; separated by commas or spaces   (default: none)
 """
 
 import json
@@ -105,6 +107,7 @@ class Config:
         except ValueError:
             raise SystemExit("DANIEL_THOUGHTS and DANIEL_THOUGHT_MINUTES must be numbers")
         self.thought_instruction = env.get("DANIEL_THOUGHT_INSTRUCTION", os.path.join(HERE, "thought-instruction.md"))
+        self.models = env.get("DANIEL_MODELS", "")  # read by the body's tools, which show them to the mind
         self.reasoning = True  # until the official tool says that it does not know the option
 
 
@@ -118,7 +121,7 @@ def body_config(cfg, thought=None):
     if thought is None:
         env.update({"DANIEL_MODEL": cfg.model, "DANIEL_CLAUDE": cfg.claude, "DANIEL_INSTRUCTION": cfg.instruction,
                     "DANIEL_THOUGHTS": str(cfg.thoughts), "DANIEL_THOUGHT_MINUTES": f"{cfg.thought_minutes:g}",
-                    "DANIEL_THOUGHT_INSTRUCTION": cfg.thought_instruction})
+                    "DANIEL_THOUGHT_INSTRUCTION": cfg.thought_instruction, "DANIEL_MODELS": cfg.models})
         # Where the official tool and the sign-in are found, whatever the tool passes on of its own environment.
         env.update({name: os.environ[name] for name in ("PATH", "HOME") if name in os.environ})
     else:
@@ -130,9 +133,10 @@ def body_config(cfg, thought=None):
     }}})
 
 
-def wake(cfg, instruction, message, thought=None, level=None):
+def wake(cfg, instruction, message, thought=None, level=None, model=None):
     """Wake the mind once, or one of its thoughts. Return its last words, or None if it was cut at its time limit.
 
+    The mind is the pinned model; a thought is the same, unless it is given another here.
     The mind thinks at the level it has set; a thought, at the level it is given here. When the mind
     changes its level, the official tool stops it there, and it is started again at once in the same
     exchange, at the new level, until it stops by itself.
@@ -150,7 +154,7 @@ def wake(cfg, instruction, message, thought=None, level=None):
     while True:
         command = [
             cfg.claude, "-p",
-            "--model", cfg.model,
+            "--model", model or cfg.model,
             "--effort", level,
             "--tools", "",                       # none of the official tool's own tools
             "--strict-mcp-config",               # no connector but the body
