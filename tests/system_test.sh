@@ -43,6 +43,19 @@ step "The wall"
 check "check-wall.sh reports that the wall holds" sh "$FIXED/check-wall.sh"
 check "check-wall.sh does not vouch for a container that does not answer" \
     sh -c "! DANIEL_CONTAINER=no-such-container sh '$FIXED/check-wall.sh'"
+# As administrator, Daniel can make in its container a folder named as the mind's: the name proves nothing.
+inside 'mkdir -p /var/lib/daniel/mind/thoughts/workdir'
+check "a folder that Daniel names as the mind's own, in its container, does not make the wall fail" sh "$FIXED/check-wall.sh"
+inside 'rm -rf /var/lib/daniel'
+check "check-wall.sh leaves nothing behind in the mind's folder" sh -c "! ls -A $MIND | grep -i wall"
+docker run --detach --rm --name daniel-test-given --volume "$MIND:$MIND:ro" debian:stable-slim sleep 600 >/dev/null
+check "a container that was given the mind's folder is seen from inside" sh -c \
+    "DANIEL_CONTAINER=daniel-test-given sh '$FIXED/check-wall.sh' | grep 'OPEN   the mind account is not visible'"
+docker rm --force daniel-test-given >/dev/null
+docker run --detach --rm --name daniel-test-given --volume "/var/lib/daniel:/srv/elsewhere:ro" debian:stable-slim sleep 600 >/dev/null
+check "one that was given a folder that holds it, under another name, is seen from outside" sh -c \
+    "DANIEL_CONTAINER=daniel-test-given sh '$FIXED/check-wall.sh' | grep 'OPEN   the mind account was not given to the container'"
+docker rm --force daniel-test-given >/dev/null
 
 step "The container"
 check "Daniel is administrator" same "$(inside 'id -u')" 0
@@ -258,9 +271,9 @@ step "The page on which a human follows Daniel"
 check "the page is served on the robot's network" sh -c "curl -fsS http://127.0.0.1:8642/ | grep -q '<title>Daniel</title>'"
 check "once the loop is stopped, the page says so" python3 - <<'PYTHON'
 import json, time, urllib.request
-for _ in range(20):
+for _ in range(20):  # the state may have been read while the loop was being stopped
     state = json.load(urllib.request.urlopen("http://127.0.0.1:8642/state.json"))
-    if state["loop"] != "active":
+    if state["loop"] not in ("active", "deactivating"):
         break
     time.sleep(1)
 assert state["loop"] == "inactive" and state["now"]["state"] == "stopped", (state["loop"], state["now"])
