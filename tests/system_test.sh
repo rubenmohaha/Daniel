@@ -118,6 +118,8 @@ assert state["today"]["actions"] >= 4, state["today"]
 assert state["now"]["state"] in ("acting", "waiting") and state["now"]["wakings_today"], state["now"]
 assert state["memories"]["strongest"][0][0] == "first waking", state["memories"]
 assert state["actions"][0]["tool"] in ("run", "remember"), state["actions"]
+assert state["mind"] == {"model": "test-model-version", "level": "medium"}, state["mind"]
+assert state["handed"]["working"] == [] and state["handed"]["most"] == 3, state["handed"]
 PYTHON
 systemctl stop daniel-loop
 check "its tools acted in the container, and it was given back its last words, its latest actions, its memories and what it feels" python3 - "$MIND/record" <<'PYTHON'
@@ -190,8 +192,28 @@ for _ in range(30):  # the stand-in notes how it was called once it has started 
 watching = [call for call in thoughts if call["stdin"] == "Watch what comes."][-1]["argv"]
 assert watching[watching.index("--model") + 1] == "other-model-version", watching
 PYTHON
+check "the page shows that thought at work, and which model it is" python3 - <<'PYTHON'
+import json, time, urllib.request
+for _ in range(30):
+    state = json.load(urllib.request.urlopen("http://127.0.0.1:8642/state.json"))
+    if state["handed"]["working"]:
+        break
+    time.sleep(1)
+working = [(thought["model"], thought["task"]) for thought in state["handed"]["working"]]
+assert working == [("other-model-version", "Watch what comes.")], state["handed"]
+assert [thought[0] for thought in state["handed"]["live"]] == [state["handed"]["working"][0]["number"]], state["handed"]
+PYTHON
 systemctl stop daniel-loop
 check "once the loop is stopped, no thought is left at work" sh -c "! pgrep -f 'daniel_thought[s].py'"
+check "and the page shows none at work" python3 - <<'PYTHON'
+import json, time, urllib.request
+for _ in range(20):
+    state = json.load(urllib.request.urlopen("http://127.0.0.1:8642/state.json"))
+    if not state["handed"]["working"]:
+        break
+    time.sleep(1)
+assert state["handed"]["working"] == [], state["handed"]
+PYTHON
 check "that thought is noted as cut, for the mind to be told" sh -c \
     "grep -l '\"how\": \"cut\"' $MIND/thoughts/*/end.json"
 
