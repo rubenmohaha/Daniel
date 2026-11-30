@@ -58,8 +58,6 @@ Configuration, read from the environment (see daniel.env.example):
   DANIEL_THOUGHTS    thoughts at work at the same time, at most   (default: 3)
   DANIEL_THOUGHT_MINUTES     a thought is stopped beyond this    (default: 60)
   DANIEL_THOUGHT_INSTRUCTION path of the instruction of a thought (default: next to this file)
-  DANIEL_MODELS      pinned versions of the other models that a thought can be, as the mind
-                     chooses; separated by commas or spaces   (default: none)
 """
 
 import json
@@ -83,7 +81,7 @@ WAIT_LIMIT = 24 * 3600             # seconds; the waking program is stopped beyo
 RETRY_FIRST, RETRY_MAX = 60, 3600  # waiting when the mind or the body cannot be reached
 JOURNAL_LIMIT = 4000               # characters of its latest actions given back to the mind
 BODY_TOOLS = ("mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease,"
-              + levels.TOOL)
+              + levels.TOOL + ",mcp__body__models")
 THOUGHT_TOOLS = "mcp__body__run,mcp__body__recall"  # those of a thought of the mind
 REASONING = ["--thinking-display", "summarized"]  # a summary of the mind's reasoning is kept with its exchanges
 TOOL_SETTINGS = {"ENABLE_TOOL_SEARCH": "false"}   # the official tool then adds no tool of its own to the body's
@@ -107,7 +105,6 @@ class Config:
         except ValueError:
             raise SystemExit("DANIEL_THOUGHTS and DANIEL_THOUGHT_MINUTES must be numbers")
         self.thought_instruction = env.get("DANIEL_THOUGHT_INSTRUCTION", os.path.join(HERE, "thought-instruction.md"))
-        self.models = env.get("DANIEL_MODELS", "")  # read by the body's tools, which show them to the mind
         self.reasoning = True  # until the official tool says that it does not know the option
 
 
@@ -121,7 +118,7 @@ def body_config(cfg, thought=None):
     if thought is None:
         env.update({"DANIEL_MODEL": cfg.model, "DANIEL_CLAUDE": cfg.claude, "DANIEL_INSTRUCTION": cfg.instruction,
                     "DANIEL_THOUGHTS": str(cfg.thoughts), "DANIEL_THOUGHT_MINUTES": f"{cfg.thought_minutes:g}",
-                    "DANIEL_THOUGHT_INSTRUCTION": cfg.thought_instruction, "DANIEL_MODELS": cfg.models})
+                    "DANIEL_THOUGHT_INSTRUCTION": cfg.thought_instruction})
         # Where the official tool and the sign-in are found, whatever the tool passes on of its own environment.
         env.update({name: os.environ[name] for name in ("PATH", "HOME") if name in os.environ})
     else:
@@ -193,7 +190,7 @@ def wake(cfg, instruction, message, thought=None, level=None, model=None):
                 levels.give_up(cfg.state_dir, level, before)
             detail = (reply or {}).get("result") if isinstance(reply, dict) else None
             detail = detail or done.stderr.strip() or done.stdout.strip() or f"exit code {done.returncode}"
-            raise RuntimeError(f"the mind could not be reached: {detail[:500]}")
+            raise RuntimeError(f"{'the mind' if thought is None else 'its model'} could not be reached: {detail[:500]}")
         if thought is None and levels.paused(cfg.state_dir) and reply.get("session_id"):
             before, level, exchange = level, levels.now(cfg.state_dir), reply["session_id"]
             message = f"You go on, at `{level}`."

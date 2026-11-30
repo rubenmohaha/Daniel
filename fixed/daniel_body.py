@@ -30,9 +30,13 @@ name what it touches.
 
 A thought of the mind is given this server too, with `run` and `recall` only:
 it hands nothing over, and thinks at the level it was started at. It is the
-model of the mind, or another that the mind chose for it among those that the
-owner of the robot has listed (DANIEL_MODELS): the description of `delegate`
-shows the list to the mind.
+model of the mind, or another that the mind chose for it. One more tool shows
+the mind which models there are:
+
+  models    list the models that a thought can be
+
+The list is not written here or in the configuration: it is asked of the
+official tool each time, so that a model that appears can be used at once.
 Its actions are noted in a journal of its own, and change nothing in the
 memories: it looks, and the mind keeps.
 
@@ -53,8 +57,8 @@ have ended since have found.
 
 Configuration: DANIEL_CONTAINER (default: daniel-body), DANIEL_DOCKER (default: docker),
 DANIEL_STATE_DIR (default: /var/lib/daniel/mind), DANIEL_THOUGHTS (default: 3),
-DANIEL_THOUGHT_MINUTES (default: 60), and DANIEL_MODEL and DANIEL_MODELS, the model of the
-mind and those that its thoughts can be besides (default: none). DANIEL_THOUGHT is set to its number when the
+DANIEL_THOUGHT_MINUTES (default: 60), DANIEL_MODEL, the model of the mind, and
+DANIEL_CLAUDE, the command of the official tool (default: claude). DANIEL_THOUGHT is set to its number when the
 server is started for a thought. To start a thought, the server passes on the rest of
 its environment, which the loop has filled with its own configuration.
 """
@@ -75,6 +79,7 @@ IMAGE_LIMIT = 8_000_000        # bytes; the official tool closes the connection 
 FEEL_PROGRAM = "/self/feel"    # in the container: written by Daniel, run after each action and at each waking
 FEEL_TIME_LIMIT = 10           # seconds; the feeling program is stopped beyond this
 FEEL_LIMIT = 2000              # characters of what it prints given to the mind
+LIST_TIME_LIMIT = 30           # seconds; the official tool is given this long to say which models it offers
 
 IMAGE_STARTS = [(b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"),
                 (b"GIF87a", "image/gif"), (b"GIF89a", "image/gif")]
@@ -117,14 +122,35 @@ def limits(env=os.environ):
     return int(env.get("DANIEL_THOUGHTS", "3")), float(env.get("DANIEL_THOUGHT_MINUTES", "60"))
 
 
-def models(env=os.environ):
-    """The models that a thought can be: that of the mind first, then those that the owner has listed."""
-    names = [env.get("DANIEL_MODEL", "")] + env.get("DANIEL_MODELS", "").replace(",", " ").split()
-    return [name for place, name in enumerate(names) if name and name not in names[:place]]
+def listed(mind, env=os.environ):
+    """Ask the official tool which models it offers at this moment. Return their names, in its order.
 
-
-def named(names):
-    return ", ".join(f"`{name}`" for name in names)
+    It is asked as the developer kit asks it, without any message: no model is called, and no
+    exchange is stored. Raise RuntimeError if it does not answer.
+    """
+    request = {"type": "control_request", "request_id": "models", "request": {"subtype": "initialize"}}
+    command = [env.get("DANIEL_CLAUDE", "claude"), "-p", "--tools", "", "--strict-mcp-config",
+               "--no-session-persistence", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+    apart = os.path.join(mind, thoughts.WORKDIR)  # not the folder where the mind is woken
+    try:
+        os.makedirs(apart, exist_ok=True)
+        done = subprocess.run(command, input=json.dumps(request) + "\n", capture_output=True, text=True,
+                              timeout=LIST_TIME_LIMIT, cwd=apart)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise RuntimeError(str(error))
+    names = []
+    for line in done.stdout.splitlines():
+        try:
+            answer = json.loads(line)["response"]["response"]["models"]
+        except (ValueError, KeyError, TypeError):
+            continue  # not the answer to the request
+        for model in answer if isinstance(answer, list) else []:
+            name = (model.get("resolvedModel") or model.get("value")) if isinstance(model, dict) else None
+            if isinstance(name, str) and name and name not in names:  # several short names can stand for one model
+                names.append(name)
+    if not names:
+        raise RuntimeError((done.stderr.strip() or "the answer names none")[:300])
+    return names
 
 
 def offered(env=os.environ):
@@ -132,21 +158,19 @@ def offered(env=os.environ):
     if env.get("DANIEL_THOUGHT"):
         return [tool for tool in TOOLS if tool["name"] in THOUGHT_TOOLS]
     most, minutes = limits(env)
-    others = models(env)  # the mind is shown them only when there is a choice
-    choice = f"With `model` you choose its model, one of {named(others)}; without it, it is yours, `{others[0]}`. " \
-        if len(others) > 1 else ""
     return TOOLS + [
         {
             "name": "delegate",
             "description": "Hand a task to a thought of yours. It works while you go on, and its last words "
                            "come back to you when it stops. With `effort` you set how much it thinks; without "
-                           f"it, it thinks as you do. {choice}At most {most} at a time; each is stopped "
+                           "it, it thinks as you do. With `model` you choose its model, among those that "
+                           f"`models` lists; without it, it is yours. At most {most} at a time; each is stopped "
                            f"after {minutes:g} minutes.",
             "inputSchema": {
                 "type": "object",
                 "properties": {"task": {"type": "string"},
                                "effort": {"type": "string", "enum": list(levels.LEVELS)},
-                               **({"model": {"type": "string", "enum": others}} if choice else {})},
+                               "model": {"type": "string"}},
                 "required": ["task"],
             },
         },
@@ -168,6 +192,12 @@ def offered(env=os.environ):
                 "properties": {"level": {"type": "string", "enum": list(levels.LEVELS)}},
                 "required": ["level"],
             },
+        },
+        {
+            "name": "models",
+            "description": "List the models that a thought of yours can be. The list is read anew each time: "
+                           "it can change.",
+            "inputSchema": {"type": "object", "properties": {}},
         },
     ]
 
@@ -254,19 +284,26 @@ def act(name, arguments, container=None, docker=None, mind=None, thought=None):
     if name == "delegate" and given(arguments, "task"):
         task = arguments["task"].strip()
         try:
-            others = models()
             if arguments.get("effort", levels.AT_FIRST) not in levels.LEVELS:
                 told, refused = f"[not handed over: its level of thought is one of {levels.ONE_OF}]", True
-            elif "model" in arguments and arguments["model"] not in others:
-                told, refused = ("[not handed over: its model " + (f"is one of {named(others)}]" if len(others) > 1 else
-                                                                   f"can only be yours, {named(others)}]")), True
-            else:
-                told, refused, number = thoughts.hand_over(mind, task, limits()[0], model=arguments.get("model"),
+            elif "model" in arguments and not given(arguments, "model"):
+                told, refused = "[not handed over: `model` is the name of a model, as `models` lists them]", True
+            else:  # any name is taken: a model that cannot be reached is reported by the thought itself
+                told, refused, number = thoughts.hand_over(mind, task, limits()[0],
+                                                           model=given(arguments, "model").strip() or None,
                                                            level=arguments.get("effort") or levels.now(mind))
         except (OSError, ValueError) as error:
             return said(f"[the task could not be handed over: {error}]"), True
         outcome = "[not handed over]" if refused else f"[thought {number}]"
         return said(told + noted(mind, "delegate: " + task, outcome)), refused
+    if name == "models":
+        try:
+            own = os.environ.get("DANIEL_MODEL")
+            told, refused = "The models that a thought of yours can be, as of now:\n" + "\n".join(
+                model + (" (yours)" if model == own else "") for model in listed(mind)), False
+        except RuntimeError as error:
+            told, refused = f"[the models could not be listed: {error}]", True
+        return said(told + noted(mind, "models", "[not listed]" if refused else "")), refused
     if name == "effort" and given(arguments, "level"):
         level = arguments["level"].strip()
         try:

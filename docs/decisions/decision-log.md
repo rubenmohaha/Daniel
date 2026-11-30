@@ -83,7 +83,8 @@ Ruben · version 0.1, 26 November 2026
 | D-65 | A Daniel can be carried to another robot of the same kind: export and import | 29 Nov 2026 | In force |
 | D-66 | The mind can hand tasks to thoughts of its own, which work while it goes on | 29 Nov 2026 | Partly superseded by D-68 |
 | D-67 | The mind sets how much it thinks before each of its actions | 30 Nov 2026 | In force |
-| D-68 | The mind chooses the model of a thought among those its owner lists; its own model stays its owner's choice | 30 Nov 2026 | In force |
+| D-68 | The mind chooses the model of a thought among those its owner lists; its own model stays its owner's choice | 30 Nov 2026 | Partly superseded by D-69 |
+| D-69 | The models that a thought can be are those that the official tool offers at that moment, and the mind can list them | 30 Nov 2026 | In force |
 
 ## Entries
 
@@ -635,6 +636,22 @@ Ruben · version 0.1, 26 November 2026
   - The mind may name its own model: it is in the list.
 - **Observed:** With the unmodified official tool (version 2.1.332) against a local stand-in for Anthropic's service: of two thoughts handed over by the body's tools, the one given another model sent its four requests to that model, the other sent its four to the model of the mind. From the owner's computer, with his own sign-in, the two other models tried (`claude-haiku-5-5` and `claude-opus-5-5`) each answered one word, at the level `low`. The system test checks on a real installation, with the stand-in for the mind, that a thought is started as the model that the mind chose.
 - **Not verified:** That the account of the robot reaches the same models as the owner's computer. What Daniel hands to which model, and whether it compares them. What a larger model costs in subscription quota. Whether each model accepts each of the five levels of thought.
+- **Status:** Partly superseded by D-69: the list is no longer written by the owner. That the mind chooses the model of a thought, and not its own, remains.
+
+#### D-69. The models that a thought can be are those that the official tool offers at that moment, and the mind can list them
+
+- **Date:** 30 November 2026.
+- **Decision:** The list written by the owner (the setting `DANIEL_MODELS` of D-68) is withdrawn. A seventh tool, `models`, shows the mind the names of all the models that the official tool offers to the account of the robot at that moment, its own being marked. `delegate` takes any model name; a model that does not exist or cannot be reached is reported to the mind by the thought itself, with the reason that the official tool gives. The model of the mind remains the owner's choice.
+- **Reason:** Ruben, on 30 November 2026, once D-68 was in place: "I want it to be able to see the complete list of the models, and if new ones are available, it must be able to use them." In D-68 I had read "available" as "allowed by the owner"; he meant every model there is.
+- **How it relates to D-45:** Which models there are is a fact of the mind's side, which nothing in the container could show: it is told, by their names only.
+- **Interpretation:** These choices are mine.
+  - The list is asked each time, not kept: a model can be used as soon as the official tool offers it, and nothing written here or in a configuration can go out of date.
+  - It is asked as the developer kit asks it: one request (`initialize`) sent without any message, to which the official tool answers with the models it offers. No model is called and no exchange is stored. The command line does not document that request, so a later version may not answer it; the mind is then told that the list could not be had, and can still name a model.
+  - Only names are given, as exact versions; several short names of the official tool that stand for one version are listed once. The official tool also gives, for each model, a display name, a sentence about it and the levels of thought it accepts. They are left out: what each model is good at stays for Daniel to find out, as D-68 had it. Ruben has not been asked to confirm this.
+  - A name is not checked against the list when a task is handed over: that would add the time of a listing to each task, and make handing over depend on the listing.
+  - Nothing limits which model a thought can be any more. A thought on the largest model uses far more of the subscription quota than one on the mind's.
+- **Observed:** With the unmodified official tool (version 2.1.332) on the owner's computer, with his own sign-in, through the code of the body's tools: thirteen models were named in 1.3 seconds, the mind's own marked, without any call to a model and with nothing stored. A name that does not exist was refused by the official tool before any model was called ("There's an issue with the selected model ... It may not exist or you may not have access to it"). An older model that takes no level of thought, asked at `medium`, answered. Asked in the same way under the mind account of the test robot, the official tool named the same thirteen. The official tool keeps a catalogue of its own, fetched again about every hour, in which each model names the oldest version of the tool that can use it. The system test asks for the list through the tool as it is installed, under the mind account, with the stand-in.
+- **Not verified:** How soon a new model appears in the list, and whether the official tool on the robot must be updated for it. What Daniel does with thirteen names, and what it costs.
 
 ### Terminology
 

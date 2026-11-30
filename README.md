@@ -25,7 +25,7 @@
 
 **A mind wakes up in a robot it has never seen. Nobody tells it what its body is. It finds out.**
 
-Daniel places a language model in a Linux machine and tells it nothing about that machine: no list of devices, no drivers, no description of what it can sense or do. It is given six tools, a memory that fades, eight instincts and the duty to obey humans. Everything else it discovers by experiment and writes down for itself.
+Daniel places a language model in a Linux machine and tells it nothing about that machine: no list of devices, no drivers, no description of what it can sense or do. It is given seven tools, a memory that fades, eight instincts and the duty to obey humans. Everything else it discovers by experiment and writes down for itself.
 
 The aim is a robot that needs no description written by a human: the same code on any body, and a body that can change without anyone rewriting anything.
 
@@ -107,8 +107,8 @@ flowchart LR
 ```
 
 - **A fixed mind.** A pinned language model, reached through Anthropic's official command-line tool, signed in to the owner's own account. Each waking is one call. The mind acts as often as it wishes, then stops, and keeps only its memories.
-- **Six tools.** `run` runs a command inside Daniel's container and nowhere else: it is the only way Daniel acts. `remember` and `recall` reach its memories. `delegate` and `cease` start and stop a thought of its own. `effort` sets how much it thinks before each of its actions: less to answer sooner, more to see further.
-- **Tasks handed over.** With `delegate`, Daniel hands a task to a thought of its own: one more call to the same model, or to another that it chooses among those its owner has listed, which acts in the same container while Daniel goes on. Its last words come back to Daniel as a feeling does, after its next action or when it wakes. A thought keeps no memory and hands nothing over in its turn.
+- **Seven tools.** `run` runs a command inside Daniel's container and nowhere else: it is the only way Daniel acts. `remember` and `recall` reach its memories. `delegate` and `cease` start and stop a thought of its own. `effort` sets how much it thinks before each of its actions: less to answer sooner, more to see further. `models` lists the models that a thought can be.
+- **Tasks handed over.** With `delegate`, Daniel hands a task to a thought of its own: one more call to the same model, or to another that it chooses among those its owner's account offers at that moment, which acts in the same container while Daniel goes on. Its last words come back to Daniel as a feeling does, after its next action or when it wakes. A thought keeps no memory and hands nothing over in its turn.
 - **A memory like a human's.** What is recent or used often comes back by itself. The rest fades, and must be looked for. Nothing is erased.
 - **It decides what wakes it.** Between two wakings the loop runs `/self/wake`, a program that Daniel writes. The mind is called only when that program ends, so waiting costs nothing.
 - **It feels what it measures.** After each action the loop runs `/self/feel`, another program that Daniel writes, and hands back what it printed. This is how an instinct receives a signal without the body being described.
