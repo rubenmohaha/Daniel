@@ -4,8 +4,8 @@
 With the tool `delegate`, the mind hands a task to a thought of its own. A
 thought is another call to a model, through the official tool, with an
 instruction of its own (thought-instruction.md) and the task as its message.
-The model is that of the mind, unless the mind chose another for it among
-those that the owner of the robot has listed (DANIEL_MODELS).
+The model is that of the mind, unless the mind chose another for it: the
+tool `models` shows the mind those that the official tool offers.
 It acts in the same container, with the tool `run`, and looks in Daniel's
 memories with the tool `recall`, without changing them: what must last is
 kept by the mind itself. It hands nothing over in its turn.

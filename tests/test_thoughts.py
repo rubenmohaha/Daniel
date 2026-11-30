@@ -350,6 +350,7 @@ class Thoughts(unittest.TestCase):
         self.assertEqual(self.call("models"), ["[the models could not be listed: the answer names none]"])
 
     def test_a_thought_whose_model_cannot_be_reached_is_reported_with_the_reason(self):
+        self.thoughts_answer({"calls": [], "final": "never said"})
         with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REFUSES_MODEL": "gone-model"}):
             self.assertEqual(self.call("delegate", task="a task", model="gone-model"), ["Thought 1 is at work."])
             self.until(self.ended(1))
