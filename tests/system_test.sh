@@ -271,9 +271,9 @@ step "The page on which a human follows Daniel"
 check "the page is served on the robot's network" sh -c "curl -fsS http://127.0.0.1:8642/ | grep -q '<title>Daniel</title>'"
 check "once the loop is stopped, the page says so" python3 - <<'PYTHON'
 import json, time, urllib.request
-for _ in range(20):
+for _ in range(20):  # the state may have been read while the loop was being stopped
     state = json.load(urllib.request.urlopen("http://127.0.0.1:8642/state.json"))
-    if state["loop"] != "active":
+    if state["loop"] not in ("active", "deactivating"):
         break
     time.sleep(1)
 assert state["loop"] == "inactive" and state["now"]["state"] == "stopped", (state["loop"], state["now"])
