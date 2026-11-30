@@ -87,6 +87,7 @@ Ruben · version 0.1, 26 November 2026
 | D-69 | The models that a thought can be are those that the official tool offers at that moment, and the mind can list them | 30 Nov 2026 | In force |
 | D-70 | The page says which model the mind is, shows its thoughts at work, and draws the latest minutes as they pass | 30 Nov 2026 | In force |
 | D-71 | The page shows what the mind and its thoughts ask of the model, day by day | 30 Nov 2026 | In force |
+| D-72 | The official tool is started in a folder whose name is true for the mind | 30 Nov 2026 | In force |
 
 ## Entries
 
@@ -687,6 +688,20 @@ Ruben · version 0.1, 26 November 2026
   - Daniel has an instinct that speaks of its energy, and nothing that lets it feel what its thinking uses. Whether it should feel it is left to Ruben; nothing was added.
 - **Observed:** Run once on the test robot, apart from the installed version and without writing anything: 111 calls and 2.9 million tokens sent on 28 November, 237 and 8.4 million on the 29th, 818 and 40.1 million on the 30th at the time of the reading, of which 30 percent were sent in order to wait and 21 percent by the thoughts.
 - **Not verified:** That the official tool goes on storing these counts in the same form.
+
+#### D-72. The official tool is started in a folder whose name is true for the mind
+
+- **Date:** 30 November 2026.
+- **Decision:** The official tool is started, for the mind and for each of its thoughts, in a folder of the robot named `/self`: the name of the folder in which Daniel's actions run in its container. The working folder that the official tool tells the model, in lines of its own, is then a true one. That folder of the robot is made at setup, stays empty, and only the administrator can write in it. Since the mind and its thoughts are woken in one folder, the exchange of a thought is stored under an id that ends with a mark and the number of the thought.
+- **Reason:** Until then the official tool was started in a folder of the mind's own, outside the container, and told the model: "Primary working directory: /var/lib/daniel/mind/workdir". A thought of Daniel took that path for its own and made it in the container; the check of the wall, which then looked for that name, stopped Daniel at the next update (see the fixed part's README). Ruben, asked on 30 November 2026 whether to correct that line, answered to do it.
+- **How it relates to D-45:** Nothing is added to what Daniel is told. One line that the official tool tells it, and that was false where Daniel acts, becomes true.
+- **Interpretation:** These choices are mine.
+  - The line cannot be left out: the documentation of the official tool gives no way, and its minimal mode, which removes it, no longer reads the sign-in to a subscription nor runs the command on which the change of the level of thought rests (D-67). Both were tried.
+  - `/self` rather than the root of the system or a folder for temporary files: it is where the mind's actions do run. The folder of the robot that bears that name is another one than Daniel's own, which the official tool must never be started in: it reads settings in the folder where it starts, and Daniel writes in its own.
+  - A thought is told from the mind by the id of its exchange rather than by a folder of its own. The id is one that the official tool takes; the mark makes a mistake between the two about as likely as one in a billion.
+- **Observed:** With the unmodified official tool (version 2.1.332) against a local stand-in for Anthropic's service, through the loop as changed: the mind and a thought were both told the folder set for them; the mind changed its level of thought and went on at once; both exchanges were stored in one folder, the thought's under an id ending with the mark and its number; nothing was left in the folder. The system test checks on a real installation that the folder is empty, that the mind account can stand in it and put nothing there, and that the mind and a thought are started in it.
+- **Also found, and left as it is:** With a sign-in to a subscription the official tool gives the model the e-mail address of the account, as that of "the user". During a long waking it reminds the model to say what it is doing. It also gives the version of the Linux kernel and two cautions about downloaded files. None of this is ours, and no way was found to leave the address out. What to do about it is Ruben's to decide.
+- **Not verified:** On the test robot with the real sign-in, at the time of this entry.
 
 ### Terminology
 

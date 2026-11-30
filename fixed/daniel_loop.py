@@ -40,6 +40,13 @@ unmodified, called without a screen. Its own tools are switched off; the only
 tools it has are the body's. This program never reads, copies or handles the
 credentials of the official tool.
 
+The official tool tells the model, in lines of its own, the folder in which
+it was started. So that this is true for the mind, it is started in a folder
+of the robot that bears the name of the folder in which Daniel's actions run
+in its container: `/self`. That folder of the robot is not Daniel's: it is
+empty, and only the administrator can write in it, so that nothing the
+official tool would read there can be put by the mind account or by Daniel.
+
 The loop keeps the mind's last words, its memories, the journal of its
 actions, and what the waking program printed until the mind has received it,
 so that a restart resumes where it stopped. It also notes each time it starts,
@@ -54,6 +61,7 @@ Configuration, read from the environment (see daniel.env.example):
   DANIEL_STATE_DIR   folder of the loop's state          (default: /var/lib/daniel/mind)
   DANIEL_INSTRUCTION path of the starting instruction    (default: next to this file)
   DANIEL_CLAUDE      command of the official tool        (default: claude)
+  DANIEL_WORKDIR     folder in which it is started       (default: /self)
   DANIEL_DOCKER      command of Docker                   (default: docker)
   DANIEL_THOUGHTS    thoughts at work at the same time, at most   (default: 3)
   DANIEL_THOUGHT_MINUTES     a thought is stopped beyond this    (default: 60)
@@ -99,6 +107,7 @@ class Config:
         self.state_dir = env.get("DANIEL_STATE_DIR", "/var/lib/daniel/mind")
         self.instruction = env.get("DANIEL_INSTRUCTION", os.path.join(HERE, "starting-instruction.md"))
         self.claude = env.get("DANIEL_CLAUDE", "claude")
+        self.workdir = env.get("DANIEL_WORKDIR", "/self")
         self.docker = env.get("DANIEL_DOCKER", "docker")
         try:
             self.thoughts, self.thought_minutes = limits(env)
@@ -116,7 +125,8 @@ def body_config(cfg, thought=None):
     """
     env = {"DANIEL_CONTAINER": cfg.container, "DANIEL_DOCKER": cfg.docker, "DANIEL_STATE_DIR": cfg.state_dir}
     if thought is None:
-        env.update({"DANIEL_MODEL": cfg.model, "DANIEL_CLAUDE": cfg.claude, "DANIEL_INSTRUCTION": cfg.instruction,
+        env.update({"DANIEL_MODEL": cfg.model, "DANIEL_CLAUDE": cfg.claude, "DANIEL_WORKDIR": cfg.workdir,
+                    "DANIEL_INSTRUCTION": cfg.instruction,
                     "DANIEL_THOUGHTS": str(cfg.thoughts), "DANIEL_THOUGHT_MINUTES": f"{cfg.thought_minutes:g}",
                     "DANIEL_THOUGHT_INSTRUCTION": cfg.thought_instruction})
         # Where the official tool and the sign-in are found, whatever the tool passes on of its own environment.
@@ -140,9 +150,6 @@ def wake(cfg, instruction, message, thought=None, level=None, model=None):
 
     Raise RuntimeError if the mind could not be reached.
     """
-    # An empty folder: no project files are loaded. The exchanges of the thoughts are stored apart.
-    workdir = os.path.join(cfg.state_dir, "workdir" if thought is None else thoughts.WORKDIR)
-    os.makedirs(workdir, exist_ok=True)
     end = time.time() + (SESSION_TIME_LIMIT if thought is None else cfg.thought_minutes * 60)
     settings = {name: value for name, value in os.environ.items() if name != LEVEL_SETTING}
     settings.update(TOOL_SETTINGS)
@@ -164,13 +171,15 @@ def wake(cfg, instruction, message, thought=None, level=None, model=None):
         if thought is None:
             levels.paused(cfg.state_dir)         # nothing is left of an earlier stop
             command += ["--settings", levels.watch(cfg.state_dir, level)]  # stopped where it changes its level
+        else:  # woken in the same folder as the mind: its exchange is told from the mind's by its id
+            command += ["--session-id", thoughts.session(thought)]
         if exchange:
             command += ["--resume", exchange]
         if cfg.reasoning:
             command += REASONING
         try:
-            done = subprocess.run(command, input=message, capture_output=True, text=True,
-                                  cwd=workdir, env=settings, timeout=max(end - time.time(), 1))
+            done = subprocess.run(command, input=message, capture_output=True, text=True,  # in an empty folder:
+                                  cwd=cfg.workdir, env=settings, timeout=max(end - time.time(), 1))  # no project file is loaded
         except subprocess.TimeoutExpired:
             return None
         except OSError as error:

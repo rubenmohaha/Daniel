@@ -34,9 +34,11 @@ class Level(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.home = os.path.join(self.tmp, "self")
         self.mind = os.path.join(self.tmp, "mind")
+        self.where = os.path.join(self.tmp, "where")  # stands for the folder that setup makes on the robot
         os.makedirs(self.home)
+        os.makedirs(self.where)
         settings = {
-            "DANIEL_MODEL": "test-model-version", "DANIEL_STATE_DIR": self.mind,
+            "DANIEL_MODEL": "test-model-version", "DANIEL_STATE_DIR": self.mind, "DANIEL_WORKDIR": self.where,
             "DANIEL_CLAUDE": FAKE_CLAUDE, "DANIEL_DOCKER": FAKE_DOCKER, "FAKE_DOCKER_SELF": self.home,
             "FAKE_CLAUDE_REPLIES": os.path.join(self.tmp, "replies"),
             "FAKE_CLAUDE_RECORD": os.path.join(self.tmp, "record"),
