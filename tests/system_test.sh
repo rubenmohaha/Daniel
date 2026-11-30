@@ -21,7 +21,12 @@ check() {  # check "description" command...: the command must succeed
     if "$@" >/tmp/daniel-check.out 2>&1; then
         echo "ok      $description"
     else
-        echo "FAILED  $description"; sed 's/^/        | /' /tmp/daniel-check.out | head -20
+        echo "FAILED  $description"
+        if [ "$(wc -l < /tmp/daniel-check.out)" -gt 30 ]; then  # the end often says more than the middle
+            { head -15 /tmp/daniel-check.out; echo "[...]"; tail -15 /tmp/daniel-check.out; } | sed 's/^/        | /'
+        else
+            sed 's/^/        | /' /tmp/daniel-check.out
+        fi
         failures=$((failures + 1))
     fi
 }
@@ -209,15 +214,15 @@ assert watching[watching.index("--model") + 1] == "other-model-version", watchin
 PYTHON
 check "the page shows that thought at work, and which model it is" python3 - <<'PYTHON'
 import json, time, urllib.request
-for _ in range(30):
+for _ in range(30):  # another thought may be at work, handed over by a waking that began before this step
     state = json.load(urllib.request.urlopen("http://127.0.0.1:8642/state.json"))
-    if state["handed"]["working"]:
+    watching = [thought for thought in state["handed"]["working"] if thought["task"] == "Watch what comes."]
+    if watching:
         break
     time.sleep(1)
-working = [(thought["model"], thought["task"]) for thought in state["handed"]["working"]]
-assert working == [("other-model-version", "Watch what comes.")], state["handed"]
+assert [thought["model"] for thought in watching] == ["other-model-version"], state["handed"]
 lately = {thought[0]: thought for thought in state["handed"]["live"]}  # with those that ended a moment ago
-assert lately[state["handed"]["working"][0]["number"]][2] is None, state["handed"]
+assert lately[watching[0]["number"]][2] is None, state["handed"]
 assert {thought[3] for thought in state["handed"]["today"] if thought[2]} == {"test-model-version"}, state["handed"]
 PYTHON
 systemctl stop daniel-loop
