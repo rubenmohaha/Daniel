@@ -269,8 +269,7 @@ class Thoughts(unittest.TestCase):
             daniel_loop.one_waking(self.config(), "I", {})
         with open(os.environ["FAKE_CLAUDE_RECORD"]) as f:
             argv = json.loads(f.readline())["argv"]
-        self.assertEqual(argv[argv.index("--allowedTools") + 1],
-                         "mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease")
+        self.assertEqual(argv[argv.index("--allowedTools") + 1], daniel_loop.BODY_TOOLS)
         given = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]["body"]["env"]
         self.assertEqual({name: given[name] for name in ("DANIEL_MODEL", "DANIEL_CLAUDE", "DANIEL_THOUGHTS",
                                                            "DANIEL_THOUGHT_MINUTES")},

@@ -25,7 +25,7 @@
 
 **A mind wakes up in a robot it has never seen. Nobody tells it what its body is. It finds out.**
 
-Daniel places a language model in a Linux machine and tells it nothing about that machine: no list of devices, no drivers, no description of what it can sense or do. It is given five tools, a memory that fades, eight instincts and the duty to obey humans. Everything else it discovers by experiment and writes down for itself.
+Daniel places a language model in a Linux machine and tells it nothing about that machine: no list of devices, no drivers, no description of what it can sense or do. It is given six tools, a memory that fades, eight instincts and the duty to obey humans. Everything else it discovers by experiment and writes down for itself.
 
 The aim is a robot that needs no description written by a human: the same code on any body, and a body that can change without anyone rewriting anything.
 
@@ -55,7 +55,7 @@ Five minutes and twenty-one seconds, twenty-nine actions. It first tried its voi
 - **It obeys.** An order from a human comes before its instincts, and an order to cease comes before everything else.
 - **It is told the truth about its mind.** How it wakes, what it keeps from one waking to the next and what it loses: no experiment could reveal these, so they are stated.
 
-The whole [starting instruction](fixed/starting-instruction.md) is 22 lines. It begins:
+The whole [starting instruction](fixed/starting-instruction.md) is 23 lines. It begins:
 
 > You are Daniel, a mind in a robot based on Linux. Nobody has told you what this robot is or what it can do: you find out by yourself. You are not a human and do not pretend to be one, but you grow as one does: you come to know what you are, you get better at what you can do, and you learn, search and improve as humans do. These go on together, and none of them is ever finished.
 
@@ -107,7 +107,7 @@ flowchart LR
 ```
 
 - **A fixed mind.** A pinned language model, reached through Anthropic's official command-line tool, signed in to the owner's own account. Each waking is one call. The mind acts as often as it wishes, then stops, and keeps only its memories.
-- **Five tools.** `run` runs a command inside Daniel's container and nowhere else: it is the only way Daniel acts. `remember` and `recall` reach its memories. `delegate` and `cease` start and stop a thought of its own.
+- **Six tools.** `run` runs a command inside Daniel's container and nowhere else: it is the only way Daniel acts. `remember` and `recall` reach its memories. `delegate` and `cease` start and stop a thought of its own. `effort` sets how much it thinks before each of its actions: less to answer sooner, more to see further.
 - **Tasks handed over.** With `delegate`, Daniel hands a task to a thought of its own: one more call to the same model, which acts in the same container while Daniel goes on. Its last words come back to Daniel as a feeling does, after its next action or when it wakes. A thought keeps no memory and hands nothing over in its turn.
 - **A memory like a human's.** What is recent or used often comes back by itself. The rest fades, and must be looked for. Nothing is erased.
 - **It decides what wakes it.** Between two wakings the loop runs `/self/wake`, a program that Daniel writes. The mind is called only when that program ends, so waiting costs nothing.
@@ -129,6 +129,7 @@ Daniel is a research prototype. What follows separates what has been observed fr
 | The wall holds against every attempt listed in [`check-wall.sh`](fixed/check-wall.sh) | The same code on two very different bodies, and recovery after motor cables are swapped |
 | The page is served at every pull request on a real installation, and the account that serves it can read nothing of the mind | That it goes on learning and improving when nobody asks anything: on its first run it waited for requests once it could talk, and its starting instruction was rewritten for that reason |
 | At every pull request, on a real installation, a stand-in for the mind hands a task to a thought, which acts in the container while an action of the mind is running; the mind is told what it found, and no thought outlives the loop | That a real mind makes good use of its thoughts: what it hands over, whether it checks what comes back, and what they cost in quota and in working memory |
+| At every pull request, on a real installation, a stand-in for the mind sets how much it thinks and goes on at once at the new level; the pinned model did so once, in a trial where nothing was run | What a lower level of thought saves on Daniel's spoken answers, and what Daniel does with the choice |
 | At every pull request, a Daniel made with a stand-in for the mind is exported, then imported on the emptied machine, and wakes there with what it had learned; the sign-in of its owner is never in the file | A Daniel carried between two real machines, and what its memories are worth on a robot that differs from the first |
 
 The [decision log](docs/decisions/decision-log.md) records every choice made so far, with its date, its reason and what has not been verified.
@@ -148,7 +149,7 @@ The mind should be any language model, running locally or reached through an API
 | Document | Content |
 | --- | --- |
 | [Fixed part of the first prototype](fixed/README.md) | The loop, the starting instruction, Daniel's container, setup, tests and the choices made |
-| [Starting instruction](fixed/starting-instruction.md) | Everything Daniel is told, in 22 lines |
+| [Starting instruction](fixed/starting-instruction.md) | Everything Daniel is told, in 23 lines |
 | [Decision log](docs/decisions/decision-log.md) | Questions settled so far, with their date, reason and the earlier choices they replace |
 | [First prototype plan](docs/prototype/first-prototype-plan.md) | Fixed part written by the project, what Daniel writes, setup, first test, known limits and open questions |
 | [Framing note](docs/framing/framing-note.md) | Objective, fixed and evolving elements, instincts, body discovery, demonstration protocol, open questions |

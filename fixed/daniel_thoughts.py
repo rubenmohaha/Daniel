@@ -15,7 +15,7 @@ mind takes a task back with the tool `cease`.
 Each thought has a folder in the state of the loop, under `thoughts/`, named
 by its number:
 
-  task.json  the task, and when it was handed over
+  task.json  the task, when it was handed over, and the level at which the thought thinks
   lock       held by the program that carries the thought out, as long as it lives
   pid        the number of that program
   cease      present once the mind has asked that the thought stop
@@ -121,8 +121,11 @@ def forget(mind):
         shutil.rmtree(place(mind, number), ignore_errors=True)
 
 
-def hand_over(mind, task, most, env=None):
-    """Start a thought on a task. Return (what the mind is told, whether it was refused, its number)."""
+def hand_over(mind, task, most, env=None, level=None):
+    """Start a thought on a task, at a level of thought.
+
+    Return (what the mind is told, whether it was refused, its number).
+    """
     if len(working(mind)) >= most:
         return f"[not handed over: no more than {most} of your thoughts work at a time]", True, None
     forget(mind)
@@ -132,7 +135,7 @@ def hand_over(mind, task, most, env=None):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)  # handed to the program below, which holds it from its first moment
         memories.keep(place(mind, number), "task.json",
-                      json.dumps({"task": task, "started": time.time()}, ensure_ascii=False))
+                      json.dumps({"task": task, "started": time.time(), "level": level}, ensure_ascii=False))
         program = subprocess.Popen(
             [sys.executable, os.path.abspath(__file__), str(number)], env=env, pass_fds=[lock],
             start_new_session=True,  # apart from the tools of the mind, which end with its waking
@@ -239,7 +242,8 @@ def carry_out(number, env=os.environ):
     try:
         with open(cfg.thought_instruction) as f:
             instruction = f.read().replace("{minutes}", f"{cfg.thought_minutes:g}")
-        words = loop.wake(cfg, instruction, read(mind, number, "task.json")["task"], thought=number)
+        task = read(mind, number, "task.json")
+        words = loop.wake(cfg, instruction, task["task"], thought=number, level=task.get("level"))
         outcome = {"how": "stopped", "words": words} if words is not None else \
                   {"how": "limit", "minutes": cfg.thought_minutes}
     except Stopped:
