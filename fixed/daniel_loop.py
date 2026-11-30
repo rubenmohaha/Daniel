@@ -28,6 +28,13 @@ thoughts that have ended since have found, and which are still at work. A
 thought is woken as the mind is, by `wake` below, with fewer tools and an
 instruction of its own.
 
+The mind sets how much it thinks before each of its actions (see
+daniel_level.py). The official tool is told this level each time it is
+started. When the mind changes it, the official tool stops the mind right
+after that action, and the loop starts it again at once in the same exchange,
+at the new level: the waking goes on. When the mind wakes, it is told the
+level it has set.
+
 The mind is reached through Anthropic's official command-line tool, `claude`,
 unmodified, called without a screen. Its own tools are switched off; the only
 tools it has are the body's. This program never reads, copies or handles the
@@ -61,6 +68,7 @@ import tempfile
 import threading
 import time
 
+import daniel_level as levels
 import daniel_memory as memories
 import daniel_thoughts as thoughts
 from daniel_body import OUTPUT_LIMIT, feel, limits
@@ -72,10 +80,12 @@ THREAD_LIMIT = 200000              # tokens; near this, the official tool sums u
 WAIT_LIMIT = 24 * 3600             # seconds; the waking program is stopped beyond this
 RETRY_FIRST, RETRY_MAX = 60, 3600  # waiting when the mind or the body cannot be reached
 JOURNAL_LIMIT = 4000               # characters of its latest actions given back to the mind
-BODY_TOOLS = "mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease"
+BODY_TOOLS = ("mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease,"
+              + levels.TOOL)
 THOUGHT_TOOLS = "mcp__body__run,mcp__body__recall"  # those of a thought of the mind
 REASONING = ["--thinking-display", "summarized"]  # a summary of the mind's reasoning is kept with its exchanges
 TOOL_SETTINGS = {"ENABLE_TOOL_SEARCH": "false"}   # the official tool then adds no tool of its own to the body's
+LEVEL_SETTING = "CLAUDE_CODE_EFFORT_LEVEL"        # in the environment, it would override the level that the mind sets
 WAKE_PROGRAM = "/self/wake"        # in the container: written by Daniel, run between two wakings
 WAKINGS_ROOM = 200000              # bytes; the notes of the wakings are cut down to their latest half beyond twice this
 
@@ -120,50 +130,71 @@ def body_config(cfg, thought=None):
     }}})
 
 
-def wake(cfg, instruction, message, thought=None):
+def wake(cfg, instruction, message, thought=None, level=None):
     """Wake the mind once, or one of its thoughts. Return its last words, or None if it was cut at its time limit.
+
+    The mind thinks at the level it has set; a thought, at the level it is given here. When the mind
+    changes its level, the official tool stops it there, and it is started again at once in the same
+    exchange, at the new level, until it stops by itself.
 
     Raise RuntimeError if the mind could not be reached.
     """
     # An empty folder: no project files are loaded. The exchanges of the thoughts are stored apart.
     workdir = os.path.join(cfg.state_dir, "workdir" if thought is None else thoughts.WORKDIR)
     os.makedirs(workdir, exist_ok=True)
-    limit = SESSION_TIME_LIMIT if thought is None else cfg.thought_minutes * 60
-    command = [
-        cfg.claude, "-p",
-        "--model", cfg.model,
-        "--tools", "",                       # none of the official tool's own tools
-        "--strict-mcp-config",               # no connector but the body
-        "--mcp-config", body_config(cfg, thought),
-        "--allowedTools", BODY_TOOLS if thought is None else THOUGHT_TOOLS,  # they need no approval
-        "--system-prompt", instruction,
-        "--autocompact", str(THREAD_LIMIT),  # a long waking is summed up well before the model's own limit
-        "--output-format", "json",
-    ]
-    if cfg.reasoning:
-        command += REASONING
-    try:
-        done = subprocess.run(command, input=message, capture_output=True, text=True,
-                              cwd=workdir, env={**os.environ, **TOOL_SETTINGS}, timeout=limit)
-    except subprocess.TimeoutExpired:
-        return None
-    except OSError as error:
-        raise RuntimeError(f"the official tool could not be started: {error}")
-    if cfg.reasoning and done.returncode != 0 and "unknown option" in done.stderr and REASONING[0] in done.stderr:
-        # The option is not among those the tool lists: a version without it must not keep the mind asleep.
-        print(f"the official tool does not know {REASONING[0]}: the mind is woken without it, "
-              "and its reasoning is not kept", file=sys.stderr, flush=True)
-        cfg.reasoning = False
-        return wake(cfg, instruction, message, thought)
-    try:
-        reply = json.loads(done.stdout)
-    except ValueError:
-        reply = None
-    if done.returncode != 0 or not isinstance(reply, dict) or reply.get("is_error"):
-        detail = (reply or {}).get("result") if isinstance(reply, dict) else None
-        detail = detail or done.stderr.strip() or done.stdout.strip() or f"exit code {done.returncode}"
-        raise RuntimeError(f"the mind could not be reached: {detail[:500]}")
-    return str(reply.get("result", ""))
+    end = time.time() + (SESSION_TIME_LIMIT if thought is None else cfg.thought_minutes * 60)
+    settings = {name: value for name, value in os.environ.items() if name != LEVEL_SETTING}
+    settings.update(TOOL_SETTINGS)
+    level = level or levels.now(cfg.state_dir)
+    exchange = before = None  # once the mind has changed its level: the exchange it goes on with, and the level it had
+    while True:
+        command = [
+            cfg.claude, "-p",
+            "--model", cfg.model,
+            "--effort", level,
+            "--tools", "",                       # none of the official tool's own tools
+            "--strict-mcp-config",               # no connector but the body
+            "--mcp-config", body_config(cfg, thought),
+            "--allowedTools", BODY_TOOLS if thought is None else THOUGHT_TOOLS,  # they need no approval
+            "--system-prompt", instruction,
+            "--autocompact", str(THREAD_LIMIT),  # a long waking is summed up well before the model's own limit
+            "--output-format", "json",
+        ]
+        if thought is None:
+            levels.paused(cfg.state_dir)         # nothing is left of an earlier stop
+            command += ["--settings", levels.watch(cfg.state_dir, level)]  # stopped where it changes its level
+        if exchange:
+            command += ["--resume", exchange]
+        if cfg.reasoning:
+            command += REASONING
+        try:
+            done = subprocess.run(command, input=message, capture_output=True, text=True,
+                                  cwd=workdir, env=settings, timeout=max(end - time.time(), 1))
+        except subprocess.TimeoutExpired:
+            return None
+        except OSError as error:
+            raise RuntimeError(f"the official tool could not be started: {error}")
+        if cfg.reasoning and done.returncode != 0 and "unknown option" in done.stderr and REASONING[0] in done.stderr:
+            # The option is not among those the tool lists: a version without it must not keep the mind asleep.
+            print(f"the official tool does not know {REASONING[0]}: the mind is woken without it, "
+                  "and its reasoning is not kept", file=sys.stderr, flush=True)
+            cfg.reasoning = False
+            continue
+        try:
+            reply = json.loads(done.stdout)
+        except ValueError:
+            reply = None
+        if done.returncode != 0 or not isinstance(reply, dict) or reply.get("is_error"):
+            if exchange:  # it had just set this level: it must not keep itself asleep with it
+                levels.give_up(cfg.state_dir, level, before)
+            detail = (reply or {}).get("result") if isinstance(reply, dict) else None
+            detail = detail or done.stderr.strip() or done.stdout.strip() or f"exit code {done.returncode}"
+            raise RuntimeError(f"the mind could not be reached: {detail[:500]}")
+        if thought is None and levels.paused(cfg.state_dir) and reply.get("session_id"):
+            before, level, exchange = level, levels.now(cfg.state_dir), reply["session_id"]
+            message = f"You go on, at `{level}`."
+            continue
+        return str(reply.get("result", ""))
 
 
 def in_body(cfg, limit, *command):
@@ -222,7 +253,7 @@ def back(cfg, read, limit):
         return f"[could not be read: {error}]"
 
 
-def waking_message(last_words, actions, kept, printed, felt, handed_over=None):
+def waking_message(last_words, actions, kept, printed, felt, handed_over=None, level=None):
     """What the mind receives when it wakes."""
     parts = []
     if last_words:
@@ -235,6 +266,8 @@ def waking_message(last_words, actions, kept, printed, felt, handed_over=None):
         parts.append(f"Printed by {WAKE_PROGRAM}:\n" + printed)
     if handed_over:
         parts.append("Your thoughts:\n" + handed_over)
+    if level:
+        parts.append(level)
     if felt:
         parts.append("You feel:\n" + felt)
     return "\n\n".join(parts) or "Begin."
@@ -288,9 +321,10 @@ def one_waking(cfg, instruction, state):
             handed_over = f"[could not be read: {error}]"
         message = waking_message(state.get("last_words"), back(cfg, memories.latest, JOURNAL_LIMIT),
                                  back(cfg, memories.waking, OUTPUT_LIMIT), state["printed"],
-                                 feel(cfg.container, cfg.docker), handed_over)
+                                 feel(cfg.container, cfg.docker), handed_over, levels.told(cfg.state_dir))
         note(cfg, "woken")
         words = wake(cfg, instruction, message)
+        levels.heard(cfg.state_dir)
     except RuntimeError as error:
         thoughts.untold(cfg.state_dir, told)  # what they found is not lost: the mind did not receive it
         note(cfg, "unreachable", str(error))

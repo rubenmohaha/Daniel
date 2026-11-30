@@ -92,7 +92,7 @@ The fixed part calls the official tool under the mind account, without a screen,
 
 - the pinned model version;
 - the tool's own capabilities to act on the machine switched off. If they were left on, the mind would act outside the container, under the mind account, and could reach the sign-in;
-- one tool of the fixed part instead, `run`, which runs a command inside Daniel's container, and nowhere else. A second tool, which wrote a file there, was withdrawn (D-64). Since 29 November 2026 the mind can also hand a task to a thought of its own, which acts through the same tool while the mind goes on (D-66).
+- one tool of the fixed part instead, `run`, which runs a command inside Daniel's container, and nowhere else. A second tool, which wrote a file there, was withdrawn (D-64). Since 29 November 2026 the mind can also hand a task to a thought of its own, which acts through the same tool while the mind goes on (D-66), and since 30 November 2026 it sets how much it thinks before each of its actions (D-67).
 
 ### 3. The loop
 
@@ -167,7 +167,7 @@ The project writes none of this. No example or template is provided in advance, 
 The mind needs a first text, read at every waking, telling it what it is and where it stands. Its current text is [`fixed/starting-instruction.md`](../../fixed/starting-instruction.md). Decided by Ruben on 26 November 2026, it is kept as short as possible: it names no part of the body, does not mention the clock beyond what Daniel needs, and leaves to Daniel whatever it can find by itself. It states:
 
 - that Daniel is a mind in a robot based on Linux, that nobody has told it what this robot is or what it can do, that it is not a human and does not pretend to be one, and the direction it is given, in three things that go on together and are never finished: to know what it is, to get better at what it can do, and to learn, search and improve as humans do;
-- where it acts, what it cannot change, how its memories work, what it is given back at each waking, that a long waking is summed up without it, what wakes it, how it comes to feel something, and that it can hand a task to a thought of its own, which works while it goes on (since 29 November 2026; see D-66);
+- where it acts, what it cannot change, how its memories work, what it is given back at each waking, that a long waking is summed up without it, what wakes it, how it comes to feel something, that it can hand a task to a thought of its own, which works while it goes on (since 29 November 2026; see D-66), and that it sets how much it thinks (since 30 November 2026; see D-67);
 - that the robot, its tools and what it can do with them are its own to know and to improve, and that it obeys humans, an order coming before its instincts and an order to cease before everything else;
 - that an order interrupts what it was growing at and does not replace it, and that when nobody asks anything of it, nothing has asked it to wait (since 29 November 2026, in place of the rule that it must not stop as long as it had not managed to communicate with a human; see D-62);
 - the eight instincts, described by what Daniel must do, and what they are for;

@@ -19,7 +19,7 @@ done
 
 # 1. The fixed part, owned by root and read-only for everyone else.
 install -d -m 755 /opt/daniel /etc/daniel
-install -m 644 daniel_loop.py daniel_body.py daniel_memory.py daniel_thoughts.py daniel_devices.py daniel-body.sh \
+install -m 644 daniel_loop.py daniel_body.py daniel_memory.py daniel_thoughts.py daniel_level.py daniel_devices.py daniel-body.sh \
     starting-instruction.md thought-instruction.md daniel_view.py daniel-view.html daniel-transfer.sh /opt/daniel/
 [ -e /etc/daniel/daniel.env ] || install -m 644 daniel.env.example /etc/daniel/daniel.env
 

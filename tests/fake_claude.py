@@ -12,7 +12,15 @@ tool does, calls the tools in order, records their results, and ends with the
 final text.
 
 When FAKE_CLAUDE_REFUSES names an option, a call that carries it is refused as
-the official tool refuses an option it does not know, and noted apart.
+the official tool refuses an option it does not know, and noted apart. When
+FAKE_CLAUDE_REFUSES_LEVEL names a level of thought, a call that asks for it
+fails as an unreachable mind does.
+
+Like the official tool, it runs after each call of a tool the commands that
+--settings names for that tool (hooks, PostToolUse), and stops there when one
+of them answers {"continue": false}: what was left to do is kept under the
+name of the exchange, which a later call takes up again with --resume. Such a
+call does not use up a line of the file of answers.
 
 A call made for a thought of the mind (its tool server is given DANIEL_THOUGHT)
 is answered from a file of its own, named like the first one with `.thoughts`
@@ -62,13 +70,50 @@ if refused and refused in argv:
         f.write(json.dumps(argv) + "\n")
     sys.exit(f"error: unknown option '{refused}'")
 entry = {"argv": argv, "stdin": sys.stdin.read(), "cwd": os.getcwd(), "results": [],
-         "settings": {name: os.environ.get(name) for name in ("ENABLE_TOOL_SEARCH",)}}
-with open(answers) as f:
-    replies = f.read().splitlines()
-calls = int(thought) if thought else (sum(1 for _ in open(record)) if os.path.exists(record) else 0) + 1
-reply = json.loads(replies[min(calls, len(replies)) - 1])
+         "settings": {name: os.environ.get(name) for name in ("ENABLE_TOOL_SEARCH", "CLAUDE_CODE_EFFORT_LEVEL")}}
+taken_up = argv[argv.index("--resume") + 1] if "--resume" in argv else None
+kept = record + ".exchanges"  # what is left to do in each exchange that was stopped
+
+
+def earlier():
+    """The earlier calls that each used up a line of the file of answers."""
+    if not os.path.exists(record):
+        return 0
+    with open(record) as f:
+        return sum(1 for line in f if "resumed" not in json.loads(line))
+
+
+if taken_up:
+    entry["resumed"] = entry["exchange"] = taken_up
+    with open(os.path.join(kept, taken_up)) as f:
+        reply = json.load(f)
+else:
+    with open(answers) as f:
+        replies = f.read().splitlines()
+    calls = int(thought) if thought else earlier() + 1
+    entry["exchange"] = f"thought-{thought}" if thought else f"exchange-{calls}"
+    reply = json.loads(replies[min(calls, len(replies)) - 1])
+
+
+def written():
+    with open(record, "a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def said(text, why):
+    print(json.dumps({"type": "result", "is_error": False, "result": text, "stop_reason": why,
+                      "session_id": entry["exchange"]}))
+
+
+level = os.environ.get("FAKE_CLAUDE_REFUSES_LEVEL")
+if level and "--effort" in argv and argv[argv.index("--effort") + 1] == level:
+    written()
+    print(json.dumps({"is_error": True, "result": f"this level of thought is not accepted: {level}"}))
+    sys.exit(1)
 
 if isinstance(reply, dict):
+    hooks = json.loads(argv[argv.index("--settings") + 1]).get("hooks", {}).get("PostToolUse", []) \
+        if "--settings" in argv else []
     server = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]["body"]
     proc = subprocess.Popen([server["command"], *server["args"]], text=True,
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -78,19 +123,42 @@ if isinstance(reply, dict):
                                      "params": params or {}}) + "\n")
         proc.stdin.flush()
         return json.loads(proc.stdout.readline())
+    def stopped(call):
+        """Whether a command that the settings name for this tool asks that the mind be stopped there."""
+        asked = False
+        for hook in hooks:
+            if hook.get("matcher") == "mcp__body__" + call["name"]:
+                for command in hook["hooks"]:
+                    done = subprocess.run(command["command"], shell=True, capture_output=True, text=True,
+                                          input=json.dumps({"tool_name": hook["matcher"], "tool_input": call["arguments"]}))
+                    try:
+                        asked = asked or json.loads(done.stdout).get("continue") is False
+                    except ValueError:
+                        pass
+        return asked
     rpc(1, "initialize", {"protocolVersion": "2025-06-18"})
     proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
     entry["tools"] = [t["name"] for t in rpc(2, "tools/list")["result"]["tools"]]
+    left = None
     for n, call in enumerate(reply["calls"]):
         entry["results"].append(rpc(10 + n, "tools/call", call)["result"])
+        if stopped(call):
+            left = {"calls": reply["calls"][n + 1:], "final": reply["final"]}
+            break
     proc.stdin.close(); proc.wait()
+    if left:
+        os.makedirs(kept, exist_ok=True)
+        with open(os.path.join(kept, entry["exchange"]), "w") as f:
+            json.dump(left, f)
+        written()
+        said("", "tool_use")
+        sys.exit(0)
     reply = reply["final"]
 
-with open(record, "a") as f:
-    f.write(json.dumps(entry) + "\n")
+written()
 if reply == "HANG":
     time.sleep(3600)
 if reply == "FAIL":
     print(json.dumps({"is_error": True, "result": "usage limit reached"}))
     sys.exit(1)
-print(json.dumps({"type": "result", "is_error": False, "result": reply}))
+said(reply, "end_turn")

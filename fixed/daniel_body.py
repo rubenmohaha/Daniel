@@ -20,10 +20,16 @@ out while the mind goes on (see daniel_thoughts.py):
   delegate  hand a task to a thought
   cease     stop a thought
 
+One sets how much the mind thinks before each of its actions (see
+daniel_level.py):
+
+  effort    set its level of thought
+
 Each action is noted in the mind's journal, and strengthens the memories that
 name what it touches.
 
-A thought of the mind is given this server too, with `run` and `recall` only.
+A thought of the mind is given this server too, with `run` and `recall` only:
+it hands nothing over, and thinks at the level it was started at.
 Its actions are noted in a journal of its own, and change nothing in the
 memories: it looks, and the mind keeps.
 
@@ -55,6 +61,7 @@ import os
 import subprocess
 import sys
 
+import daniel_level as levels
 import daniel_memory as memories
 import daniel_thoughts as thoughts
 
@@ -115,11 +122,13 @@ def offered(env=os.environ):
         {
             "name": "delegate",
             "description": "Hand a task to a thought of yours. It works while you go on, and its last words "
-                           f"come back to you when it stops. At most {most} at a time; each is stopped "
+                           "come back to you when it stops. With `effort` you set how much it thinks; without "
+                           f"it, it thinks as you do. At most {most} at a time; each is stopped "
                            f"after {minutes:g} minutes.",
             "inputSchema": {
                 "type": "object",
-                "properties": {"task": {"type": "string"}},
+                "properties": {"task": {"type": "string"},
+                               "effort": {"type": "string", "enum": list(levels.LEVELS)}},
                 "required": ["task"],
             },
         },
@@ -130,6 +139,16 @@ def offered(env=os.environ):
                 "type": "object",
                 "properties": {"thought": {"type": "integer"}},
                 "required": ["thought"],
+            },
+        },
+        {   # The same words whatever the level: the official tool reads what it has sent again only if nothing changed.
+            "name": "effort",
+            "description": "Set how much you think before each of your actions: `low`, `medium`, `high`, `xhigh` "
+                           "or `max`. The loop stops you there and sets you going again at once, at the new level.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"level": {"type": "string", "enum": list(levels.LEVELS)}},
+                "required": ["level"],
             },
         },
     ]
@@ -217,11 +236,23 @@ def act(name, arguments, container=None, docker=None, mind=None, thought=None):
     if name == "delegate" and given(arguments, "task"):
         task = arguments["task"].strip()
         try:
-            told, refused, number = thoughts.hand_over(mind, task, limits()[0])
+            if arguments.get("effort", levels.AT_FIRST) not in levels.LEVELS:
+                told, refused = f"[not handed over: its level of thought is one of {levels.ONE_OF}]", True
+            else:
+                told, refused, number = thoughts.hand_over(mind, task, limits()[0],
+                                                           level=arguments.get("effort") or levels.now(mind))
         except (OSError, ValueError) as error:
             return said(f"[the task could not be handed over: {error}]"), True
         outcome = "[not handed over]" if refused else f"[thought {number}]"
         return said(told + noted(mind, "delegate: " + task, outcome)), refused
+    if name == "effort" and given(arguments, "level"):
+        level = arguments["level"].strip()
+        try:
+            told, refused = levels.choose(mind, level)
+            memories.note(mind, "effort: " + level, "[not set]" if refused else "")
+        except (OSError, ValueError) as error:
+            return said(f"[your level of thought could not be set: {error}]"), True
+        return said(told), refused
     if name == "cease" and type(arguments.get("thought")) is int:
         try:
             told, refused = thoughts.cease(mind, arguments["thought"])
