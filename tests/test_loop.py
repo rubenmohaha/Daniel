@@ -47,8 +47,10 @@ def config(tmp, **extra):
         "DANIEL_STATE_DIR": os.path.join(tmp, "mind"),
         "DANIEL_CLAUDE": os.path.join(HERE, "fake_claude.py"),
         "DANIEL_DOCKER": FAKE_DOCKER,
+        "DANIEL_WORKDIR": os.path.join(tmp, "where"),  # stands for the folder that setup makes on the robot
     }
     env.update(extra)
+    os.makedirs(env["DANIEL_WORKDIR"], exist_ok=True)
     fake_body(tmp)
     return daniel_loop.Config(env)
 
@@ -101,8 +103,29 @@ class Loop(unittest.TestCase):
                          "mcp__body__run,mcp__body__remember,mcp__body__recall,mcp__body__delegate,mcp__body__cease,"
                          "mcp__body__effort,mcp__body__models")
         self.assertEqual(argv[argv.index("--system-prompt") + 1], "INSTRUCTION")
-        self.assertEqual(os.path.realpath(calls(tmp)[0]["cwd"]),
-                         os.path.realpath(os.path.join(tmp, "mind", "workdir")))
+
+    def test_the_official_tool_is_started_in_the_folder_set_for_it_and_not_in_the_mind_s_own(self):
+        tmp = tempfile.mkdtemp()
+        fake_mind(tmp, "hello")
+        daniel_loop.wake(config(tmp), "INSTRUCTION", "Begin.")
+        self.assertEqual(os.path.realpath(calls(tmp)[0]["cwd"]), os.path.realpath(os.path.join(tmp, "where")))
+        self.assertFalse(os.path.exists(os.path.join(tmp, "mind", "workdir")))
+
+    def test_that_folder_bears_the_name_of_the_one_in_which_the_mind_acts(self):
+        self.assertEqual(daniel_loop.Config({"DANIEL_MODEL": "test-model-version"}).workdir, "/self")
+
+    def test_the_tools_of_the_mind_are_told_that_folder_for_its_thoughts(self):
+        cfg = config(tempfile.mkdtemp())
+        given = json.loads(daniel_loop.body_config(cfg))["mcpServers"]["body"]["env"]
+        self.assertEqual(given["DANIEL_WORKDIR"], cfg.workdir)
+
+    def test_without_that_folder_the_mind_is_said_out_of_reach(self):
+        tmp = tempfile.mkdtemp()
+        fake_mind(tmp, "hello")
+        cfg = config(tmp, DANIEL_WORKDIR=os.path.join(tmp, "nowhere", "at", "all"))
+        os.rmdir(cfg.workdir)
+        with self.assertRaisesRegex(RuntimeError, "could not be started"):
+            daniel_loop.wake(cfg, "INSTRUCTION", "Begin.")
 
     def test_the_official_tool_is_asked_to_summarise_the_thread_of_a_long_waking(self):
         tmp = tempfile.mkdtemp()

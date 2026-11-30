@@ -33,6 +33,11 @@ usermod -aG docker "$MIND_USER"
 
 # 3. The folder that Daniel keeps across restarts, readable from outside the container.
 install -d -m 755 "$ROOT/self"
+# The official tool tells the mind the folder in which it was started. It is
+# started in this one, which bears the name of the folder in which Daniel acts
+# in its container, so that what the mind is told is true. It is not Daniel's
+# folder: it stays empty, and only the administrator can write in it.
+install -d -m 755 -o root -g root /self
 
 # 4. Daniel's container, made anew by its service at each start of the robot (see
 #    daniel-body.sh). Started now, so that the wall can be checked before the loop runs.

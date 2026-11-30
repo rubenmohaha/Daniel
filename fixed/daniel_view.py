@@ -490,7 +490,9 @@ class Collector:
                 for entry in entries(self.tails.setdefault(path, Tail(path))):
                     # The exchanges of a thought that the mind handed a task to are not those of the mind:
                     # only what they ask of the model is counted with the rest.
-                    thought = str(entry.get("cwd", "")).endswith(os.sep + thoughts.WORKDIR)
+                    # A thought is known by the id of its exchange, or by the folder in which thoughts were woken at first.
+                    thought = (thoughts.is_session(entry.get("sessionId"))
+                               or str(entry.get("cwd", "")).endswith(os.sep + thoughts.WORKDIR))
                     self.use.feed(entry, path, thought)
                     if not thought:
                         self.exchanges.feed(entry, path)

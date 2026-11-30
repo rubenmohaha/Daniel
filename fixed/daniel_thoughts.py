@@ -14,6 +14,11 @@ The mind does not wait for it. When a thought stops, its last words are given
 to the mind after its next action, or when it wakes, as what it feels is. The
 mind takes a task back with the tool `cease`.
 
+A thought is woken in the same folder as the mind (see `wake` in
+daniel_loop.py). The official tool stores its exchange under an id that this
+program chooses, which ends with a mark and the number of the thought: the
+page that follows Daniel tells it by that from an exchange of the mind.
+
 Each thought has a folder in the state of the loop, under `thoughts/`, named
 by its number:
 
@@ -35,22 +40,35 @@ outlive it.
 import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
 import sys
 import time
+import uuid
 
 import daniel_memory as memories
 
 FOLDER = "thoughts"
-WORKDIR = os.path.join(FOLDER, "workdir")  # the official tool is started there for a thought: its exchanges are apart
+WORKDIR = os.path.join(FOLDER, "workdir")  # where the thoughts were woken at first, and where the models are still listed from
+MARK = "da71e1"      # the id of the exchange of a thought ends with this mark, then with its number
 WORDS_LIMIT = 16000  # characters of a thought's last words given to the mind
 TASK_SHOWN = 120     # characters of its task shown to the mind that wakes while it is at work
 KEPT = 30            # thoughts kept once the mind has been told of them; earlier ones are removed
 CEASE_WAIT = 15      # seconds given to a thought to stop when asked, before it is killed
 
 started = []  # the programs started by this one, so that none stays behind once it has ended
+
+
+def session(number):
+    """An id for the exchange of a thought, as the official tool takes them, that ends with the mark and its number."""
+    return f"{str(uuid.uuid4())[:24]}{MARK}{number % 10 ** 6:06d}"
+
+
+def is_session(ident):
+    """Whether an id is that of the exchange of a thought, and not of the mind."""
+    return isinstance(ident, str) and re.fullmatch(r"[0-9a-f-]{24}" + MARK + r"\d{6}", ident) is not None
 
 
 def place(mind, number, name=""):
