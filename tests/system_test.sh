@@ -142,6 +142,7 @@ cat > "$MIND/replies.thoughts" <<'REPLY'
 {"calls": [{"name": "run", "arguments": {"command": "hostname > /self/handed-over"}}], "final": "It is written: daniel."}
 REPLY
 chown daniel-mind "$MIND/replies" "$MIND/replies.thoughts"
+echo 'DANIEL_MODELS=other-model-version' >> /etc/daniel/daniel.env  # one more model that its thoughts can be
 woken=$(wc -l < "$MIND/record")
 systemctl start daniel-loop
 check "the mind has ended a waking within two minutes" sh -c \
@@ -175,11 +176,24 @@ check "what the thoughts hold can be read by the mind account only" same \
 # written with brackets so that the search does not find the command that carries it.)
 echo '"HANG"' > "$MIND/replies.thoughts"
 cat > "$MIND/replies" <<'REPLY'
-{"calls": [{"name": "delegate", "arguments": {"task": "Watch what comes."}}, {"name": "run", "arguments": {"command": "sleep 20"}}], "final": "I am here."}
+{"calls": [{"name": "delegate", "arguments": {"task": "Watch what comes.", "model": "other-model-version"}}, {"name": "run", "arguments": {"command": "sleep 20"}}], "final": "I am here."}
 REPLY
 systemctl start daniel-loop
 check "another thought is at work" sh -c \
     "for _ in \$(seq 60); do pgrep -f 'daniel_thought[s].py' >/dev/null && exit 0; sleep 1; done; exit 1"
+check "that thought is the other model, which the mind chose among those it was shown" python3 - "$MIND/record" "$MIND/record.thoughts" <<'PYTHON'
+import json, sys, time
+for _ in range(30):  # the stand-in notes how it was called once it has started the tools
+    thoughts = [json.loads(line) for line in open(sys.argv[2])]
+    if any(call["stdin"] == "Watch what comes." for call in thoughts):
+        break
+    time.sleep(1)
+watching = [call for call in thoughts if call["stdin"] == "Watch what comes."][-1]["argv"]
+assert watching[watching.index("--model") + 1] == "other-model-version", watching
+tools = json.loads(open(sys.argv[1]).read().splitlines()[-1])["argv"]
+shown = json.loads(tools[tools.index("--mcp-config") + 1])["mcpServers"]["body"]["env"]
+assert shown["DANIEL_MODEL"] == "test-model-version" and shown["DANIEL_MODELS"] == "other-model-version", shown
+PYTHON
 systemctl stop daniel-loop
 check "once the loop is stopped, no thought is left at work" sh -c "! pgrep -f 'daniel_thought[s].py'"
 check "that thought is noted as cut, for the mind to be told" sh -c \
