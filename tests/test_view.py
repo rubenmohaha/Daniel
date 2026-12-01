@@ -234,9 +234,6 @@ class Collected(unittest.TestCase):
         self.assertEqual(state["today"]["thread_now"], 9000)
         self.assertEqual([name for name, _ in state["memories"]["strongest"]], ["my-programs", "what-i-am"])
         self.assertEqual(state["memories"]["count"], 2)
-        daniel_memory.remember(self.mind, "an-order", "No noise at night.", now=NOON, lasting=True)
-        kept = view.Collector(self.mind).state(NOON)["memories"]  # what is kept for good is given apart: it is not ranked
-        self.assertEqual(([name for name, _ in kept["strongest"]], kept["count"]), (["my-programs", "what-i-am"], 3))
         self.assertEqual([action["text"] for action in state["actions"]],
                          ["cat > /self/try.py <<'EOF' ...", "cat /nothing", "ls /sys/class"])
         self.assertEqual(state["capacity"]["success"][-1], 67)

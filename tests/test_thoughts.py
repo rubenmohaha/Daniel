@@ -107,20 +107,6 @@ class Thoughts(unittest.TestCase):
             "Your thoughts:\nThought 1 has stopped. Its last words:\nI looked: /self/found holds yes."])
         self.assertEqual(self.call("run", command="echo after"), ["after\n\n[exit code 0]"])  # told once
 
-    def test_a_thought_is_given_what_daniel_keeps_for_good_before_its_task_and_again_after_a_summary(self):
-        daniel_memory.remember(self.mind, "night", "No noise at night.", lasting=True)
-        daniel_memory.remember(self.mind, "left side", "My left side is slower.")
-        self.thoughts_answer({"calls": [{"name": "run", "arguments": {"command": "echo one"}}], "summed_up_after": 1,
-                              "final": "done"})
-        self.call("delegate", task="Count the files of /self.")
-        self.until(self.ended(1))
-        thought = self.thought_calls()[0]
-        kept = "What Daniel keeps for good, and which holds for you too:\n[night]\nNo noise at night."
-        self.assertEqual(thought["stdin"], kept + "\n\nYour task:\nCount the files of /self.")
-        self.assertEqual(thought["after_summary"], [kept + "\n"])
-        argv = thought["argv"]
-        self.assertEqual(sorted(json.loads(argv[argv.index("--settings") + 1])["hooks"]), ["SessionStart"])
-
     def test_a_thought_is_the_same_model_given_its_task_and_an_instruction_of_its_own(self):
         self.thoughts_answer({"calls": [], "final": "done"})
         self.call("delegate", task="Count the files of /self.")

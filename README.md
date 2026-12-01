@@ -140,7 +140,7 @@ flowchart LR
 - **Eight instincts.** Protections (pain, fear, health), needs (hunger, sleep) and growth (curiosity, mastery, bond). They tell Daniel what to attend to, and are never a reason to think less carefully.
 - **A wall.** Daniel cannot change the system that hosts it, the loop that runs it, or its own instruction. The installer tries to break through the wall from the inside, and refuses to start Daniel if it gives way.
 
-The part that the project writes is about two thousand five hundred lines of Python, shell and one web page, with no dependency beyond Docker and the standard library. Everything else, Daniel writes.
+The part that the project writes is under two thousand five hundred lines of Python, shell and one web page, with no dependency beyond Docker and the standard library. Everything else, Daniel writes.
 
 ## Status
 

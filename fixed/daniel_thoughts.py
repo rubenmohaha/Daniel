@@ -247,9 +247,7 @@ def carry_out(number, env=os.environ):
         with open(cfg.thought_instruction) as f:
             instruction = f.read().replace("{minutes}", f"{cfg.thought_minutes:g}")
         task = read(mind, number, "task.json")
-        kept = loop.for_good(mind)
-        message = f"{memories.FOR_GOOD_OF_DANIEL}\n{kept}\n\nYour task:\n{task['task']}" if kept else task["task"]
-        words = loop.wake(cfg, instruction, message, thought=number, level=task.get("level"),
+        words = loop.wake(cfg, instruction, task["task"], thought=number, level=task.get("level"),
                           model=task.get("model"))
         outcome = {"how": "stopped", "words": words} if words is not None else \
                   {"how": "limit", "minutes": cfg.thought_minutes}

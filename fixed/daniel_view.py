@@ -554,8 +554,7 @@ class Collector:
         acting = current and current[2] == "acting"
         try:
             kept = memories.load(self.mind)
-            strongest = sorted(((name, round(memories.strength(memory, now), 2)) for name, memory in kept.items()
-                                if not memory.get("lasting")),  # what is kept for good is given apart, not ranked
+            strongest = sorted(((name, round(memories.strength(memory, now), 2)) for name, memory in kept.items()),
                                key=lambda pair: pair[1], reverse=True)
         except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
             kept, strongest = {}, []
