@@ -283,7 +283,8 @@ class Level(unittest.TestCase):
         first, second = self.thought_calls()
         self.assertEqual((first["stdin"], self.option(first, "--effort")), ("a first task", "low"))
         self.assertEqual((second["stdin"], self.option(second, "--effort")), ("a second task", "xhigh"))
-        self.assertNotIn("--settings", first["argv"])  # the loop stops only the mind when its level changes
+        settings = json.loads(self.option(first, "--settings"))
+        self.assertNotIn("PostToolUse", settings["hooks"])  # the loop stops only the mind when its level changes
         self.assertEqual(self.journal()[-1], "delegate: a second task [thought 2]")
 
     def test_the_level_of_a_thought_is_that_of_the_mind_when_the_task_was_handed_over(self):

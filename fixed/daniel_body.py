@@ -97,10 +97,13 @@ TOOLS = [
     },
     {
         "name": "remember",
-        "description": "Keep a memory under a short name. The same name again replaces it.",
+        "description": "Keep a memory under a short name. The same name again replaces it. With `lasting` true, "
+                       "it is kept for good: it does not fade, and is given to you whole at each waking and after "
+                       f"each summary. All that you keep for good must fit in {memories.LASTING_ROOM} characters. "
+                       "With `lasting` false, it fades again like the others.",
         "inputSchema": {
             "type": "object",
-            "properties": {"name": {"type": "string"}, "text": {"type": "string"}},
+            "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "lasting": {"type": "boolean"}},
             "required": ["name", "text"],
         },
     },
@@ -319,9 +322,11 @@ def act(name, arguments, container=None, docker=None, mind=None, thought=None):
         except (OSError, ValueError) as error:
             return said(f"[your thoughts could not be reached: {error}]"), True
         return said(told), refused
-    if name == "remember" and given(arguments, "name") and given(arguments, "text"):
+    if (name == "remember" and given(arguments, "name") and given(arguments, "text")
+            and arguments.get("lasting") in (None, True, False)):
         try:
-            told, refused = memories.remember(mind, arguments["name"], arguments["text"])
+            told, refused = memories.remember(mind, arguments["name"], arguments["text"],
+                                              lasting=arguments.get("lasting"))
             memories.note(mind, "remember: " + " ".join(arguments["name"].split()),
                           "[not kept]" if refused else "")
         except (OSError, ValueError) as error:

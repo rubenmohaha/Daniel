@@ -111,6 +111,16 @@ class Loop(unittest.TestCase):
         argv = calls(tmp)[0]["argv"]
         self.assertEqual(argv[argv.index("--autocompact") + 1], "200000")
 
+    def test_the_official_tool_is_given_two_commands_of_the_loop_for_a_change_of_level_and_after_a_summary(self):
+        tmp = tempfile.mkdtemp()
+        fake_mind(tmp, "hello")
+        daniel_loop.one_waking(config(tmp), "INSTRUCTION", {})
+        argv = calls(tmp)[0]["argv"]
+        hooks = json.loads(argv[argv.index("--settings") + 1])["hooks"]
+        self.assertEqual(sorted(hooks), ["PostToolUse", "SessionStart"])
+        self.assertEqual([entry["matcher"] for entry in hooks["PostToolUse"] + hooks["SessionStart"]],
+                         ["mcp__body__effort", "compact"])
+
     def test_the_official_tool_is_asked_to_keep_a_summary_of_the_reasoning_of_the_mind(self):
         tmp = tempfile.mkdtemp()
         fake_mind(tmp, "hello")
@@ -294,14 +304,49 @@ class Memory(unittest.TestCase):
         daniel_loop.one_waking(cfg, "I", state)
         self.assertIn("\n\nYour latest actions:\nrun: ls /dev [exit code 0]", received(tmp)[1])
 
-    def test_doing_what_a_memory_names_makes_it_stronger(self):
+    def test_doing_what_a_memory_names_makes_it_stronger_once_it_was_left_for_a_day(self):
         tmp = tempfile.mkdtemp()
         cfg = config(tmp)
         daniel_memory.remember(cfg.state_dir, "eye", "What /self/eye gives is a picture of the front.",
-                               now=time.time() - 3600)
-        fake_mind(tmp, {"calls": [{"name": "run", "arguments": {"command": "cat /self/eye"}}], "final": "ok"})
+                               now=time.time() - 2 * 86400)
+        daniel_memory.remember(cfg.state_dir, "ear", "What /self/ear gives is a sound.", now=time.time() - 3600)
+        fake_mind(tmp, {"calls": [{"name": "run", "arguments": {"command": "cat /self/eye /self/ear"}}],
+                        "final": "ok"})
         daniel_loop.one_waking(cfg, "I", {})
-        self.assertEqual(len(daniel_memory.load(cfg.state_dir)["eye"]["uses"]), 2)
+        kept = daniel_memory.load(cfg.state_dir)
+        self.assertEqual((len(kept["eye"]["uses"]), len(kept["ear"]["uses"])), (2, 1))
+
+    def test_what_the_mind_keeps_for_good_is_given_first_at_each_waking(self):
+        tmp = tempfile.mkdtemp()
+        cfg = config(tmp)
+        fake_mind(tmp, {"calls": [{"name": "remember", "arguments": {
+            "name": "night", "text": "No noise from 22:00 to 10:00.", "lasting": True}}], "final": "I rest."}, "ok")
+        state = {}
+        daniel_loop.one_waking(cfg, "I", state)
+        daniel_loop.one_waking(cfg, "I", state)
+        taken = len("[night]\nNo noise from 22:00 to 10:00.") + 2
+        self.assertEqual(text_of(calls(tmp)[0]["results"][0]["content"]),
+                         f"kept for good. What you keep for good takes {taken} of 4000 characters.")
+        self.assertEqual(received(tmp)[1], "What you keep for good:\n[night]\nNo noise from 22:00 to 10:00.\n\n"
+                         "Your last words:\nI rest.\n\nYour latest actions:\nremember: night")
+
+    def test_what_the_mind_keeps_for_good_is_given_again_after_a_summary_of_the_waking(self):
+        tmp = tempfile.mkdtemp()
+        cfg = config(tmp)
+        daniel_memory.remember(cfg.state_dir, "night", "No noise at night.", lasting=True)
+        fake_mind(tmp, {"calls": [{"name": "run", "arguments": {"command": "echo one"}}], "summed_up_after": 1,
+                        "final": "ok"})
+        daniel_loop.one_waking(cfg, "I", {})
+        self.assertEqual(calls(tmp)[0]["after_summary"], ["What you keep for good:\n[night]\nNo noise at night.\n"])
+
+    def test_nothing_is_added_after_a_summary_when_nothing_is_kept_for_good(self):
+        tmp = tempfile.mkdtemp()
+        cfg = config(tmp)
+        daniel_memory.remember(cfg.state_dir, "left side", "My left side is slower.")
+        fake_mind(tmp, {"calls": [{"name": "run", "arguments": {"command": "echo one"}}], "summed_up_after": 1,
+                        "final": "ok"})
+        daniel_loop.one_waking(cfg, "I", {})
+        self.assertEqual(calls(tmp)[0]["after_summary"], [""])
 
     def test_memories_that_cannot_be_read_are_reported_to_the_mind(self):
         tmp = tempfile.mkdtemp()
@@ -438,9 +483,17 @@ class BodyServer(unittest.TestCase):
         self.assertEqual([t["name"] for t in tools], ["run", "remember", "recall", "delegate", "cease", "effort", "models"])
         self.assertIn("error", daniel_body.handle({"id": 3, "method": "resources/list"}))
 
+    def test_keeping_for_good_is_an_option_of_remember(self):
+        tools = daniel_body.handle({"id": 2, "method": "tools/list"})["result"]["tools"]
+        remember = tools[1]
+        self.assertEqual(remember["inputSchema"]["properties"]["lasting"], {"type": "boolean"})
+        self.assertEqual(remember["inputSchema"]["required"], ["name", "text"])
+        self.assertIn("4000 characters", remember["description"])
+
     def test_invalid_calls_are_refused_without_acting(self):
         for name, arguments in [("run", {}), ("run", {"command": " "}), ("write", {"path": "x", "content": "y"}),
                                 ("remember", {"name": "x"}), ("remember", {"name": " ", "text": "t"}),
+                                ("remember", {"name": "x", "text": "t", "lasting": "yes"}),
                                 ("recall", {}), ("recall", {"about": " "}), ("delete", {"path": "x"})]:
             content, is_error = daniel_body.act(name, arguments, docker="/nonexistent")
             self.assertTrue(is_error)

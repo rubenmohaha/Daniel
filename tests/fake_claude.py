@@ -22,6 +22,12 @@ of them answers {"continue": false}: what was left to do is kept under the
 name of the exchange, which a later call takes up again with --resume. Such a
 call does not use up a line of the file of answers.
 
+When the object carries "summed_up_after": N, the stand-in does after the N-th
+call what the official tool does once it has summed a thread up: it runs the
+commands that --settings names for that moment (hooks, SessionStart, matcher
+"compact") and records what each prints, which the official tool gives to the
+mind.
+
 A call made for a thought of the mind (its tool server is given DANIEL_THOUGHT)
 is answered from a file of its own, named like the first one with `.thoughts`
 added, by the line that bears the number of the thought, and is recorded in a
@@ -138,8 +144,8 @@ if level and "--effort" in argv and argv[argv.index("--effort") + 1] == level:
     sys.exit(1)
 
 if isinstance(reply, dict):
-    hooks = json.loads(argv[argv.index("--settings") + 1]).get("hooks", {}).get("PostToolUse", []) \
-        if "--settings" in argv else []
+    named = json.loads(argv[argv.index("--settings") + 1]).get("hooks", {}) if "--settings" in argv else {}
+    hooks = named.get("PostToolUse", [])
     server = json.loads(argv[argv.index("--mcp-config") + 1])["mcpServers"]["body"]
     proc = subprocess.Popen([server["command"], *server["args"]], text=True,
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -162,12 +168,20 @@ if isinstance(reply, dict):
                     except ValueError:
                         pass
         return asked
+    def summed_up():
+        """What the commands named for the moment after a summary print, as the official tool gathers it."""
+        return [subprocess.run(command["command"], shell=True, capture_output=True, text=True,
+                               input=json.dumps({"hook_event_name": "SessionStart", "source": "compact"})).stdout
+                for hook in named.get("SessionStart", []) if hook.get("matcher") == "compact"
+                for command in hook["hooks"]]
     rpc(1, "initialize", {"protocolVersion": "2025-06-18"})
     proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
     entry["tools"] = [t["name"] for t in rpc(2, "tools/list")["result"]["tools"]]
     left = None
     for n, call in enumerate(reply["calls"]):
         entry["results"].append(rpc(10 + n, "tools/call", call)["result"])
+        if reply.get("summed_up_after") == n + 1:
+            entry["after_summary"] = summed_up()
         if stopped(call):
             left = {"calls": reply["calls"][n + 1:], "final": reply["final"]}
             break

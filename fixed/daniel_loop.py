@@ -2,13 +2,15 @@
 """The loop: the part of Daniel that runs continuously and that Daniel cannot modify.
 
 The loop wakes the mind, again and again. Each time, it gives the mind the
-starting instruction, the last words the mind wrote before it stopped, its
-latest actions and the strongest of its memories (see daniel_memory.py). The
+starting instruction, what the mind keeps for good, the last words it wrote
+before it stopped, its latest actions and the strongest of its memories (see
+daniel_memory.py). The
 mind then acts as long as it wishes, with the body's tools (see
 daniel_body.py), which act inside Daniel's container only. When it stops, its
 last words are kept for the next waking. When a waking grows long, the
 official tool replaces what the mind has done and seen in it by a summary,
-and the waking goes on; the mind is told of this in the starting instruction.
+and the waking goes on; the mind is told of this in the starting instruction,
+and is given again, right after the summary, what it keeps for good.
 The official tool is also asked to keep a summary of the mind's reasoning in
 the exchanges it stores, for the humans who read them; a version of the tool
 that does not know how is used without it.
@@ -161,9 +163,11 @@ def wake(cfg, instruction, message, thought=None, level=None, model=None):
             "--autocompact", str(THREAD_LIMIT),  # a long waking is summed up well before the model's own limit
             "--output-format", "json",
         ]
+        hooks = memories.given_again(cfg.state_dir, thought is not None)  # after a summary: what is kept for good
         if thought is None:
             levels.paused(cfg.state_dir)         # nothing is left of an earlier stop
-            command += ["--settings", levels.watch(cfg.state_dir, level)]  # stopped where it changes its level
+            hooks.update(levels.watch(cfg.state_dir, level))  # stopped where it changes its level
+        command += ["--settings", json.dumps({"hooks": hooks})]
         if exchange:
             command += ["--resume", exchange]
         if cfg.reasoning:
@@ -254,9 +258,20 @@ def back(cfg, read, limit):
         return f"[could not be read: {error}]"
 
 
-def waking_message(last_words, actions, kept, printed, felt, handed_over=None, level=None):
+def for_good(mind):
+    """What the mind keeps for good. None when there is nothing, or when its memories cannot be read:
+    the mind is then told so where its memories are given."""
+    try:
+        return memories.lasting(mind)
+    except (OSError, ValueError):
+        return None
+
+
+def waking_message(last_words, actions, kept, printed, felt, handed_over=None, level=None, lasting=None):
     """What the mind receives when it wakes."""
     parts = []
+    if lasting:
+        parts.append(memories.FOR_GOOD + "\n" + lasting)
     if last_words:
         parts.append("Your last words:\n" + last_words)
     if actions:
@@ -325,7 +340,8 @@ def one_waking(cfg, instruction, state):
             handed_over = f"[could not be read: {error}]"
         message = waking_message(state.get("last_words"), back(cfg, memories.latest, JOURNAL_LIMIT),
                                  back(cfg, memories.waking, OUTPUT_LIMIT), state["printed"],
-                                 feel(cfg.container, cfg.docker), handed_over, levels.told(cfg.state_dir))
+                                 feel(cfg.container, cfg.docker), handed_over, levels.told(cfg.state_dir),
+                                 for_good(cfg.state_dir))
         note(cfg, "woken", model=cfg.model)
         words = wake(cfg, instruction, message)
         levels.heard(cfg.state_dir)

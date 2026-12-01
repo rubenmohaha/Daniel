@@ -116,7 +116,7 @@ losetup --detach "$loop"
 step "The loop wakes the mind, which acts in the container"
 install -D -m 755 "$HERE/fake_claude.py" "$MIND/.local/bin/claude"
 cat > "$MIND/replies" <<'REPLY'
-{"calls": [{"name": "run", "arguments": {"command": "hostname"}}, {"name": "remember", "arguments": {"name": "first waking", "text": "I woke once."}}, {"name": "run", "arguments": {"command": "{ echo '#!/bin/sh'; echo 'echo reserve: 12 of 100'; } > /self/feel"}}, {"name": "run", "arguments": {"command": "chmod +x /self/feel"}}], "final": "I am here."}
+{"calls": [{"name": "run", "arguments": {"command": "hostname"}}, {"name": "remember", "arguments": {"name": "first waking", "text": "I woke once."}}, {"name": "remember", "arguments": {"name": "an order", "text": "No noise at night.", "lasting": true}}, {"name": "run", "arguments": {"command": "{ echo '#!/bin/sh'; echo 'echo reserve: 12 of 100'; } > /self/feel"}}, {"name": "run", "arguments": {"command": "chmod +x /self/feel"}}], "summed_up_after": 3, "final": "I am here."}
 REPLY
 chown -R daniel-mind "$MIND/.local" "$MIND/replies"
 sed -i 's/^DANIEL_MODEL=.*/DANIEL_MODEL=test-model-version/' /etc/daniel/daniel.env
@@ -142,15 +142,19 @@ assert sorted(state["use"]) == ["again", "calls", "sent", "thoughts", "waiting",
 assert all(len(days) == 7 for days in state["use"].values()), state["use"]
 PYTHON
 systemctl stop daniel-loop
-check "its tools acted in the container, and it was given back its last words, its latest actions, its memories and what it feels" python3 - "$MIND/record" <<'PYTHON'
+check "its tools acted in the container, and it was given back what it keeps for good, its last words, its latest actions, its memories and what it feels" python3 - "$MIND/record" <<'PYTHON'
 import json, sys
 first, second = [json.loads(line) for line in open(sys.argv[1])][:2]
 assert first["stdin"] == "Begin.", first["stdin"]
 assert first["tools"] == ["run", "remember", "recall", "delegate", "cease", "effort", "models"], first["tools"]
 assert first["results"][0]["content"][0]["text"].startswith("daniel\n"), first["results"]
-assert first["results"][3]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][3]
-assert second["stdin"] == ("Your last words:\nI am here.\n\nYour latest actions:\nrun: hostname [exit code 0]\n"
-    "remember: first waking\nrun: { echo '#!/bin/sh'; echo 'echo reserve: 12 of 100'; } > /self/feel [exit code 0]\n"
+assert first["results"][2]["content"][0]["text"].startswith("kept for good. "), first["results"][2]
+assert first["results"][4]["content"][-1]["text"] == "You feel:\nreserve: 12 of 100", first["results"][4]
+assert first["after_summary"] == ["What you keep for good:\n[an order]\nNo noise at night.\n"], first["after_summary"]
+assert second["stdin"] == ("What you keep for good:\n[an order]\nNo noise at night.\n\n"
+    "Your last words:\nI am here.\n\nYour latest actions:\nrun: hostname [exit code 0]\n"
+    "remember: first waking\nremember: an order\n"
+    "run: { echo '#!/bin/sh'; echo 'echo reserve: 12 of 100'; } > /self/feel [exit code 0]\n"
     "run: chmod +x /self/feel [exit code 0]\n\n"
     "Your memories, the strongest first:\n[first waking]\nI woke once.\n\n"
     "You feel:\nreserve: 12 of 100"), second["stdin"]
@@ -179,11 +183,12 @@ assert texts[1][0].startswith("daniel\n"), texts[1]
 told = [text for parts in texts[1:] for text in parts if text.startswith("Your thoughts:")]
 assert told == ["Your thoughts:\nThought 1 has stopped. Its last words:\nIt is written: daniel."], texts
 PYTHON
-check "the thought was given its task, an instruction of its own, and two tools" python3 - "$MIND/record.thoughts" <<'PYTHON'
+check "the thought was given what Daniel keeps for good, its task, an instruction of its own, and two tools" python3 - "$MIND/record.thoughts" <<'PYTHON'
 import json, sys
 thought = json.loads(open(sys.argv[1]).readline())
 argv = thought["argv"]
-assert thought["stdin"] == "Write the name of this machine in /self/handed-over.", thought["stdin"]
+assert thought["stdin"] == ("What Daniel keeps for good, and which holds for you too:\n[an order]\nNo noise at night.\n\n"
+                            "Your task:\nWrite the name of this machine in /self/handed-over."), thought["stdin"]
 assert thought["tools"] == ["run", "recall"], thought["tools"]
 assert argv[argv.index("--system-prompt") + 1].startswith("You are a thought of Daniel"), argv
 assert argv[argv.index("--model") + 1] == "test-model-version", argv
@@ -206,10 +211,10 @@ check "that thought is the other model, as the mind chose" python3 - "$MIND/reco
 import json, sys, time
 for _ in range(30):  # the stand-in notes how it was called once it has started the tools
     thoughts = [json.loads(line) for line in open(sys.argv[1])]
-    if any(call["stdin"] == "Watch what comes." for call in thoughts):
+    if any(call["stdin"].endswith("Your task:\nWatch what comes.") for call in thoughts):
         break
     time.sleep(1)
-watching = [call for call in thoughts if call["stdin"] == "Watch what comes."][-1]["argv"]
+watching = [call for call in thoughts if call["stdin"].endswith("Your task:\nWatch what comes.")][-1]["argv"]
 assert watching[watching.index("--model") + 1] == "other-model-version", watching
 PYTHON
 check "the page shows that thought at work, and which model it is" python3 - <<'PYTHON'
@@ -384,7 +389,8 @@ for _ in range(60):
         break
     time.sleep(1)
 got = json.loads(lines[int(sys.argv[2])])["stdin"]
-assert got.startswith("Your last words:\nI am here.\n\nYour latest actions:\n"), got
+assert got.startswith("What you keep for good:\n[an order]\nNo noise at night.\n\n"
+                      "Your last words:\nI am here.\n\nYour latest actions:\n"), got
 assert "\n\nYour memories, the strongest first:\n[first waking]\nI woke once." in got, got
 assert got.endswith("You feel:\nreserve: 12 of 100"), got
 PYTHON

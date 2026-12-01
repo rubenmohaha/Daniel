@@ -68,7 +68,7 @@ Ruben · version 0.1, 26 November 2026
 | D-50 | The container is on the robot's own network | 27 Nov 2026 | In force |
 | D-51 | Device nodes that Docker cannot be given are left out | 27 Nov 2026 | In force |
 | D-52 | Daniel does not stop until it has communicated with a human | 27 Nov 2026 | Superseded by D-62 |
-| D-53 | Memories come back as a human's do: the recent and the often used first | 28 Nov 2026 | In force |
+| D-53 | Memories come back as a human's do: the recent and the often used first | 28 Nov 2026 | Partly superseded by D-73 |
 | D-54 | What Daniel feels is what its own program prints | 28 Nov 2026 | In force |
 | D-55 | Eight instincts in three families, below the orders of humans | 28 Nov 2026 | Partly superseded by D-62 |
 | D-56 | A long waking is summed up beyond a set size, and Daniel is told | 28 Nov 2026 | In force |
@@ -87,6 +87,8 @@ Ruben · version 0.1, 26 November 2026
 | D-69 | The models that a thought can be are those that the official tool offers at that moment, and the mind can list them | 30 Nov 2026 | In force |
 | D-70 | The page says which model the mind is, shows its thoughts at work, and draws the latest minutes as they pass | 30 Nov 2026 | In force |
 | D-71 | The page shows what the mind and its thoughts ask of the model, day by day | 30 Nov 2026 | In force |
+| D-73 | An action strengthens a memory once a day at most | 1 Dec 2026 | In force |
+| D-74 | What Daniel keeps for good does not fade, and is given again after each summary | 1 Dec 2026 | In force |
 
 ## Entries
 
@@ -484,6 +486,7 @@ Ruben · version 0.1, 26 November 2026
 - **Consistency with D-45:** Memory belongs to the mind, so the fixed part may build it and tell Daniel the truth about it. The starting instruction and the two tools describe nothing of the body.
 - **Replaces:** D-47. The memories are held by the loop, outside the container, and no longer in a file that Daniel writes.
 - **Interpretation:** The formula, its constants, the limits (2,000 characters per memory, 16,000 characters given whole at a waking, 4,000 characters of latest actions), the rule by which an action strengthens a memory and the choice to hold the memories outside the container are the simplest reading of Ruben's request and await his confirmation. The reference to ACT-R is cited from memory and has not been re-read. Marking a memory by pain or fear, which Ruben was also offered, is not built: the research of 28 November 2026 found no trial of it on an agent.
+- **Status:** Partly superseded by D-73: an action strengthens a memory once a day at most. D-74 adds what does not fade.
 - **Not verified:** No real mind has used these memories yet.
 
 #### D-54. What Daniel feels is what its own program prints
@@ -688,6 +691,32 @@ Ruben · version 0.1, 26 November 2026
 - **Observed:** Run once on the test robot, apart from the installed version and without writing anything: 111 calls and 2.9 million tokens sent on 28 November, 237 and 8.4 million on the 29th, 818 and 40.1 million on the 30th at the time of the reading, of which 30 percent were sent in order to wait and 21 percent by the thoughts.
 - **Not verified:** That the official tool goes on storing these counts in the same form.
 
+#### D-73. An action strengthens a memory once a day at most
+
+- **Date:** 1 December 2026.
+- **Decision:** Keeping a memory or recalling it strengthens it each time, as before. An action that holds one of its words strengthens it only when nothing has used that memory for a day. The starting instruction says so.
+- **Reason:** On 1 December 2026 Ruben asked whether memory and context are handled well in Daniel. Measured that day on the test robot, after three days: 88 memories and 15,547 uses, more than 95 percent of them made by actions; every memory used within the last six hours, so that none faded; the strongest were those most touched by the work of the moment. Of the eight memories that spoke of an order or a wish of a human, none was among the eleven given whole at a waking, and the memory given first described an arrangement that Daniel had left hours before. He was told that the strength of a memory no longer meant anything, and answered: do it as well as you can.
+- **How it was chosen:** The exchanges stored on the test robot were played again, without writing anything, under eight rules: 190 keepings, 91 recalls and 3,240 actions, from 28 November to 1 December. For each rule, two counts over the last two days: how often the memory that Daniel went on to rewrite, and the one it went on to look for, was already among those given whole. With the rule of D-53: 40 percent (31 of 78) and 58 percent (49 of 85), where chance gives about 50. With an action counted once a day: 82 and 64 percent. Once an hour: 51 and 64. Once in six hours: 79 and 64. Never: 83 and 61. Once a day was kept: as good as never, and what is done regularly without being recalled still stays alive, which is the second half of what Ruben asked for on 28 November 2026.
+- **Replaces:** In D-53, the rule by which an action strengthens a memory, which counted such an action once a minute.
+- **Interpretation:** Mine: what counts as a sign that Daniel needed a memory (it rewrote it, or looked for it), and the choice among the rules tried. A memory that Daniel looked for is, by that very fact, one it did not have before its eyes: the second count is weaker evidence than the first.
+- **Not verified:** One robot and three days. Nothing was tried over weeks. The uses already counted on a robot are not changed by this decision: on the test robot they would outweigh new uses for weeks. Counting them again from the stored exchanges, under the new rule, changes Daniel's memories, and is left to Ruben.
+
+#### D-74. What Daniel keeps for good does not fade, and is given again after each summary
+
+- **Date:** 1 December 2026.
+- **Decision:** With `remember`, Daniel can keep a memory as lasting. What it keeps so does not fade: it is given whole and first at each waking, again right after each summary of a long waking, and to each thought before its task. All of it must fit in 4,000 characters. The starting instruction names what it is for: what must hold for good, an order that a human gives for good above all.
+- **Reason:** On 30 November 2026 Ruben asked what happens when he tells Daniel "I do not want you to make noise in the evening". Nothing told an order from another memory: it faded unless something used it. He was offered a place apart for orders. On 1 December the measure of D-73 showed that no memory speaking of an order was given whole at a waking, and that Daniel had put the order of the night into its own programs instead. He answered: do it as well as you can.
+- **Consistency with D-45:** Memory belongs to the mind: the fixed part may build it and tell Daniel the truth about it. Nothing here describes the body. The text names a use, an order of a human, and leaves to Daniel what it keeps.
+- **Interpretation:** These choices are mine.
+  - An option of `remember`, not one more tool: what lasts is a memory, found by `recall` like the others.
+  - A memory kept again under the same name stays lasting until Daniel says otherwise: an order rewritten must not start to fade without its knowing. Given as not lasting, it fades like the others; nothing is erased.
+  - A room of 4,000 characters, names included, which the tool states at each use and when it is full. A place without a limit would be read no better than the memories.
+  - Given first in the waking message, before the last words.
+  - Given again after a summary. On 1 December Daniel's thread was summed up 16 times in 24 hours, and its wakings lasted six hours: what is given at a waking only would have left its thread within the hour. The official tool runs a command of the loop at that moment and gives the mind what it prints, after words of its own (`SessionStart:compact hook success:`).
+  - Given to each thought too, with one sentence in its instruction: an order binds all of Daniel, and Daniel had to copy the orders into each task by hand.
+- **Observed:** On 1 December 2026, with the unmodified official tool (version 2.1.333), the loop as it is, a stand-in for Docker and a local stand-in for Anthropic's service that fills the thread: the tool summed the thread up at 167,000 tokens, ran the command, and the next call to the model held what was kept for good. The same for a thought. Only a key that is no key was sent to the stand-in.
+- **Not verified:** With a real model. On the test robot. What Daniel will choose to keep for good, and whether it keeps there the orders it already holds in ordinary memories: nothing tells it to.
+
 ### Terminology
 
 #### D-30. Translation of two framing terms
@@ -711,6 +740,7 @@ The following points appear in the documents or in discussions but have not been
 
 ### Open
 
+- **A sense of how full the thread of a waking is.** On 1 December 2026 Ruben asked whether Daniel could start the summary of a long waking itself, or write it itself. It can already write it: its last words are a summary of its own, and a waking that ends is followed by one whose thread is new. It did so 28 times on 30 November; since it holds the spoken conversation itself, it stays awake until the official tool sums its thread up, or until the waking is cut after six hours. The instinct of sleep tells it to rest when it runs short of room, and nothing tells it how much room is left. Whether to tell it is not settled.
 - **Curiosity rising with boredom**, as long as nothing is learned. Since D-62 the starting instruction names waiting among what teaches nothing; no signal that rises is given to Daniel.
 - **Fetching perception models from the network** according to need, as proposed by Ruben; how far this goes is not settled.
 - **"Doing good" and "respecting the law".** Values mentioned by Ruben, not yet classified.

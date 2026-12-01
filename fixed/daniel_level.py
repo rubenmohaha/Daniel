@@ -95,7 +95,7 @@ def heard(mind):
 def watch(mind, level):
     """The settings with which the official tool stops the mind when its level is no longer `level`."""
     command = shlex.join([sys.executable, os.path.abspath(__file__), mind, level])
-    return json.dumps({"hooks": {"PostToolUse": [{"matcher": TOOL, "hooks": [{"type": "command", "command": command}]}]}})
+    return {"PostToolUse": [{"matcher": TOOL, "hooks": [{"type": "command", "command": command}]}]}
 
 
 def paused(mind):

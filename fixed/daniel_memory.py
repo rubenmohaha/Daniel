@@ -7,12 +7,17 @@ memories are kept by the loop, next to the mind's last words, and are meant to
 come back as a human's do:
 
 - A memory grows stronger each time it is used, and fades with time. A use is
-  keeping it, recalling it, or doing something that it names: each action is
-  compared with the memories, and those that hold one of its words grow
-  stronger, as long as few memories hold that word.
+  keeping it or recalling it. Doing something that it names is a use too, once
+  a day at most: each action is compared with the memories, and those that
+  hold one of its words are stirred, as long as few memories hold that word
+  and nothing has used them for a day.
 - When the mind wakes, the strongest memories come back by themselves, whole.
   The next ones come back by their name only. The others must be looked for.
 - Nothing is erased: a faint memory is harder to reach, not lost.
+- What the mind keeps for good does not fade. It is given apart, whole, at
+  each waking, after each summary of a long waking, and to each thought of the
+  mind with its task. All of it must fit in a small room: the mind chooses
+  what holds for good, an order of a human above all.
 
 The strength of a memory is the sum, over its uses, of the age of the use
 raised to the power -DECAY. This is the base-level learning equation of the
@@ -22,11 +27,19 @@ recent and the advantage of what is frequent.
 The latest actions of the mind are also noted in a journal, whose end is
 given back at each waking: the mind knows what it was doing, even when its
 last waking was cut.
+
+Called as a program, `daniel_memory.py MIND`, it prints what the mind keeps
+for good, under a heading: the official tool runs it after it has summed a
+thread up (a hook, named in --settings; see `given_again`), and gives the mind
+what it prints. With one more word, `thought`, the heading is that of a
+thought of the mind.
 """
 
 import json
 import os
 import re
+import shlex
+import sys
 import tempfile
 import time
 
@@ -34,10 +47,13 @@ TEXT_LIMIT = 2000     # characters of one memory
 NAME_LIMIT = 80       # characters of its name
 USES_KEPT = 64        # the latest uses of a memory are kept one by one; earlier ones are counted
 DECAY = 0.5           # a use that is t seconds old weighs t ** -DECAY
-SAME_USE = 60         # seconds; actions closer than this stir a memory only once
+STIRRED_AFTER = 86400 # seconds; an action stirs a memory only when nothing has used it for this long
 RARE = 3              # a word of an action points to a memory only if at most this many hold it
 FOUND = 5             # memories that one recall gives whole
 NAMES_LIMIT = 2000    # characters of the names given, at waking, for the memories not given whole
+LASTING_ROOM = 4000   # characters, names included, of all that is kept for good
+FOR_GOOD = "What you keep for good:"  # the heading under which it is given to the mind
+FOR_GOOD_OF_DANIEL = "What Daniel keeps for good, and which holds for you too:"  # and to a thought
 ACTION_LIMIT = 300    # characters of an action noted in the journal
 JOURNAL_ROOM = 200000 # bytes; the journal is cut down to its latest half beyond twice this
 
@@ -85,8 +101,21 @@ def whole(name, memory):
     return f"[{name}]\n{memory['text']}"
 
 
-def remember(mind, name, text, now=None):
-    """Keep a memory under a name. Return (what the mind is told, whether it was refused)."""
+def for_good(store):
+    """The names of what is kept for good, in the order in which it was made to last."""
+    return sorted((name for name in store if store[name].get("lasting")), key=lambda name: store[name]["lasting"])
+
+
+def room_taken(store, names):
+    return sum(len(whole(name, store[name])) + 2 for name in names)
+
+
+def remember(mind, name, text, now=None, lasting=None):
+    """Keep a memory under a name. Return (what the mind is told, whether it was refused).
+
+    With `lasting` true the memory is kept for good, with `lasting` false it fades again like
+    the others; without it, a memory stays as it was.
+    """
     now = time.time() if now is None else now
     name, text = " ".join(name.split()), text.strip()
     if not name or not text:
@@ -97,11 +126,38 @@ def remember(mind, name, text, now=None):
         return f"[not kept: a memory has at most {TEXT_LIMIT} characters; this one has {len(text)}]", True
     store = load(mind)
     known = name in store
+    lasted = bool(known and store[name].get("lasting"))
+    lasting = lasted if lasting is None else lasting
+    if lasting:
+        taken = room_taken(store, (other for other in for_good(store) if other != name)) + len(f"[{name}]\n{text}") + 2
+        if taken > LASTING_ROOM:
+            return (f"[not kept: all that you keep for good must fit in {LASTING_ROOM} characters; "
+                    f"with this one it would take {taken}]"), True
     memory = store.setdefault(name, {"uses": []})
     memory["text"] = text
     use(memory, now)
+    told = "kept, in place of what this name held" if known else "kept"
+    if lasting:
+        memory.setdefault("lasting", now)
+        told = (told.replace("kept", "kept for good", 1)
+                + f". What you keep for good takes {taken} of {LASTING_ROOM} characters.")
+    elif lasted:
+        del memory["lasting"]
+        told += ". It is no longer kept for good: it fades like the others."
     save(mind, store)
-    return ("kept, in place of what this name held" if known else "kept"), False
+    return told, False
+
+
+def lasting(mind):
+    """What the mind keeps for good, whole, the first made to last first. None when there is nothing."""
+    store = load(mind)
+    return "\n\n".join(whole(name, store[name]) for name in for_good(store)) or None
+
+
+def given_again(mind, thought=False):
+    """The settings with which the official tool gives back what is kept for good after it has summed a thread up."""
+    command = shlex.join([sys.executable, os.path.abspath(__file__), mind] + (["thought"] if thought else []))
+    return {"SessionStart": [{"matcher": "compact", "hooks": [{"type": "command", "command": command}]}]}
 
 
 def recall(mind, about, now=None, stronger=True):
@@ -142,7 +198,10 @@ def words(text):
 
 
 def stirred(mind, action, now=None):
-    """Strengthen the memories that an action brings back: those that hold one of its rarer words."""
+    """Strengthen the memories that an action brings back: those that hold one of its rarer words,
+
+    and that nothing has used for a day. What is worked on all day is thus not taken for what matters most.
+    """
     now = time.time() if now is None else now
     named = words(action)
     store = load(mind)
@@ -151,7 +210,7 @@ def stirred(mind, action, now=None):
         for word in named & words(name + " " + memory["text"]):
             holders.setdefault(word, []).append(name)
     brought_back = {name for names in holders.values() if len(names) <= RARE for name in names}
-    fresh = [store[name] for name in brought_back if now - store[name]["uses"][-1] >= SAME_USE]
+    fresh = [store[name] for name in brought_back if now - store[name]["uses"][-1] >= STIRRED_AFTER]
     for memory in fresh:
         use(memory, now)
     if fresh:
@@ -159,12 +218,16 @@ def stirred(mind, action, now=None):
 
 
 def waking(mind, limit, now=None):
-    """What comes back by itself when the mind wakes, within `limit` characters. None without memories."""
+    """What comes back by itself when the mind wakes, within `limit` characters, of the memories that fade.
+
+    None without any. What is kept for good is given apart (see `lasting`).
+    """
     now = time.time() if now is None else now
     store = load(mind)
-    if not store:
+    ranked = sorted((name for name in store if not store[name].get("lasting")),  # what lasts is given apart
+                    key=lambda name: strength(store[name], now), reverse=True)
+    if not ranked:
         return None
-    ranked = sorted(store, key=lambda name: strength(store[name], now), reverse=True)
     given, fainter = [], []
     for name in ranked:
         entry = whole(name, store[name])
@@ -213,3 +276,16 @@ def latest(mind, limit):
             break
         given.insert(0, did)
     return "\n".join(given) or None
+
+
+def main():
+    try:
+        kept = lasting(sys.argv[1])
+    except (OSError, ValueError):
+        return  # the mind is told at its next waking that its memories cannot be read
+    if kept:
+        print((FOR_GOOD_OF_DANIEL if sys.argv[2:] == ["thought"] else FOR_GOOD) + "\n" + kept)
+
+
+if __name__ == "__main__":
+    main()
