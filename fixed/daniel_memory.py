@@ -7,9 +7,8 @@ memories are kept by the loop, next to the mind's last words, and are meant to
 come back as a human's do:
 
 - A memory grows stronger each time it is used, and fades with time. A use is
-  keeping it, recalling it, or doing something that it names: each action is
-  compared with the memories, and those that hold one of its words grow
-  stronger, as long as few memories hold that word.
+  keeping it or recalling it, and nothing else: what the mind does all day is
+  not taken for what matters to it.
 - When the mind wakes, the strongest memories come back by themselves, whole.
   The next ones come back by their name only. The others must be looked for.
 - Nothing is erased: a faint memory is harder to reach, not lost.
@@ -34,14 +33,10 @@ TEXT_LIMIT = 2000     # characters of one memory
 NAME_LIMIT = 80       # characters of its name
 USES_KEPT = 64        # the latest uses of a memory are kept one by one; earlier ones are counted
 DECAY = 0.5           # a use that is t seconds old weighs t ** -DECAY
-SAME_USE = 60         # seconds; actions closer than this stir a memory only once
-RARE = 3              # a word of an action points to a memory only if at most this many hold it
 FOUND = 5             # memories that one recall gives whole
 NAMES_LIMIT = 2000    # characters of the names given, at waking, for the memories not given whole
 ACTION_LIMIT = 300    # characters of an action noted in the journal
 JOURNAL_ROOM = 200000 # bytes; the journal is cut down to its latest half beyond twice this
-
-WORD = re.compile(r"[a-z0-9_./:+-]{4,}")
 
 
 def load(mind):
@@ -129,33 +124,6 @@ def recall(mind, about, now=None, stronger=True):
     if names[FOUND:]:
         text += "\n\nBy name only: " + "; ".join(names[FOUND:FOUND + 20])
     return text
-
-
-def words(text):
-    """The words by which an action and a memory can meet: names of files, of programs, of things."""
-    found = set()
-    for word in WORD.findall(text.lower()):
-        for part in (word.strip(".:/+-"), word.rsplit("/", 1)[-1].strip(".:+-")):
-            if len(part) >= 4:
-                found.add(part)
-    return found
-
-
-def stirred(mind, action, now=None):
-    """Strengthen the memories that an action brings back: those that hold one of its rarer words."""
-    now = time.time() if now is None else now
-    named = words(action)
-    store = load(mind)
-    holders = {}
-    for name, memory in store.items():
-        for word in named & words(name + " " + memory["text"]):
-            holders.setdefault(word, []).append(name)
-    brought_back = {name for names in holders.values() if len(names) <= RARE for name in names}
-    fresh = [store[name] for name in brought_back if now - store[name]["uses"][-1] >= SAME_USE]
-    for memory in fresh:
-        use(memory, now)
-    if fresh:
-        save(mind, store)
 
 
 def waking(mind, limit, now=None):

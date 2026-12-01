@@ -25,8 +25,7 @@ daniel_level.py):
 
   effort    set its level of thought
 
-Each action is noted in the mind's journal, and strengthens the memories that
-name what it touches.
+Each action is noted in the mind's journal.
 
 A thought of the mind is given this server too, with `run` and `recall` only:
 it hands nothing over, and thinks at the level it was started at. It is the
@@ -251,17 +250,12 @@ def felt(container, docker):
 
 
 def noted(mind, action, outcome="", thought=None):
-    """Note an action in the journal, and strengthen the memories that name what it touches.
+    """Note an action in the journal. The action of a thought is noted in the journal of that thought.
 
-    The action of a thought is noted in the journal of that thought, and strengthens nothing.
-    Return what to add to the mind's result: nothing, unless its memories could not be reached.
+    Return what to add to the mind's result: nothing, unless the journal could not be reached.
     """
     try:
-        if thought:
-            memories.note(thoughts.place(mind, thought), action, outcome)
-        else:
-            memories.note(mind, action, outcome)
-            memories.stirred(mind, action)
+        memories.note(thoughts.place(mind, thought) if thought else mind, action, outcome)
     except (OSError, ValueError) as error:
         return f"\n[your memories could not be reached: {error}]"
     return ""

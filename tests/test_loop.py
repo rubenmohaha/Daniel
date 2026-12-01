@@ -294,13 +294,17 @@ class Memory(unittest.TestCase):
         daniel_loop.one_waking(cfg, "I", state)
         self.assertIn("\n\nYour latest actions:\nrun: ls /dev [exit code 0]", received(tmp)[1])
 
-    def test_doing_what_a_memory_names_makes_it_stronger(self):
+    def test_only_what_the_mind_keeps_or_recalls_makes_a_memory_stronger_not_what_it_does(self):
         tmp = tempfile.mkdtemp()
         cfg = config(tmp)
         daniel_memory.remember(cfg.state_dir, "eye", "What /self/eye gives is a picture of the front.",
-                               now=time.time() - 3600)
-        fake_mind(tmp, {"calls": [{"name": "run", "arguments": {"command": "cat /self/eye"}}], "final": "ok"})
-        daniel_loop.one_waking(cfg, "I", {})
+                               now=time.time() - 3 * 86400)
+        fake_mind(tmp, {"calls": [{"name": "run", "arguments": {"command": "cat /self/eye"}}], "final": "ok"},
+                  {"calls": [{"name": "recall", "arguments": {"about": "picture"}}], "final": "ok"})
+        state = {}
+        daniel_loop.one_waking(cfg, "I", state)
+        self.assertEqual(len(daniel_memory.load(cfg.state_dir)["eye"]["uses"]), 1)
+        daniel_loop.one_waking(cfg, "I", state)
         self.assertEqual(len(daniel_memory.load(cfg.state_dir)["eye"]["uses"]), 2)
 
     def test_memories_that_cannot_be_read_are_reported_to_the_mind(self):
@@ -317,8 +321,8 @@ class Memory(unittest.TestCase):
         kept, ran = calls(tmp)[0]["results"]
         self.assertTrue(kept["isError"])
         self.assertIn("[your memories could not be reached: ", kept["content"][0]["text"])
-        self.assertFalse(ran["isError"])
-        self.assertIn("hello\n\n[exit code 0]\n[your memories could not be reached: ", ran["content"][0]["text"])
+        self.assertFalse(ran["isError"])  # an action reads no memory: it goes on as usual
+        self.assertEqual(ran["content"][0]["text"], "hello\n\n[exit code 0]")
 
 
 class Waiting(unittest.TestCase):

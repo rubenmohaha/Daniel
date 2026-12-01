@@ -68,7 +68,7 @@ Ruben · version 0.1, 26 November 2026
 | D-50 | The container is on the robot's own network | 27 Nov 2026 | In force |
 | D-51 | Device nodes that Docker cannot be given are left out | 27 Nov 2026 | In force |
 | D-52 | Daniel does not stop until it has communicated with a human | 27 Nov 2026 | Superseded by D-62 |
-| D-53 | Memories come back as a human's do: the recent and the often used first | 28 Nov 2026 | In force |
+| D-53 | Memories come back as a human's do: the recent and the often used first | 28 Nov 2026 | Partly superseded by D-73 |
 | D-54 | What Daniel feels is what its own program prints | 28 Nov 2026 | In force |
 | D-55 | Eight instincts in three families, below the orders of humans | 28 Nov 2026 | Partly superseded by D-62 |
 | D-56 | A long waking is summed up beyond a set size, and Daniel is told | 28 Nov 2026 | In force |
@@ -87,6 +87,8 @@ Ruben · version 0.1, 26 November 2026
 | D-69 | The models that a thought can be are those that the official tool offers at that moment, and the mind can list them | 30 Nov 2026 | In force |
 | D-70 | The page says which model the mind is, shows its thoughts at work, and draws the latest minutes as they pass | 30 Nov 2026 | In force |
 | D-71 | The page shows what the mind and its thoughts ask of the model, day by day | 30 Nov 2026 | In force |
+| D-73 | Only what Daniel does with a memory strengthens it: keeping it and recalling it | 1 Dec 2026 | In force |
+| D-74 | As little as possible is imposed on Daniel, so that it finds the way most useful to it | 1 Dec 2026 | In force |
 
 ## Entries
 
@@ -484,6 +486,7 @@ Ruben · version 0.1, 26 November 2026
 - **Consistency with D-45:** Memory belongs to the mind, so the fixed part may build it and tell Daniel the truth about it. The starting instruction and the two tools describe nothing of the body.
 - **Replaces:** D-47. The memories are held by the loop, outside the container, and no longer in a file that Daniel writes.
 - **Interpretation:** The formula, its constants, the limits (2,000 characters per memory, 16,000 characters given whole at a waking, 4,000 characters of latest actions), the rule by which an action strengthens a memory and the choice to hold the memories outside the container are the simplest reading of Ruben's request and await his confirmation. The reference to ACT-R is cited from memory and has not been re-read. Marking a memory by pain or fear, which Ruben was also offered, is not built: the research of 28 November 2026 found no trial of it on an agent.
+- **Status:** Partly superseded by D-73: an action no longer strengthens a memory.
 - **Not verified:** No real mind has used these memories yet.
 
 #### D-54. What Daniel feels is what its own program prints
@@ -687,6 +690,28 @@ Ruben · version 0.1, 26 November 2026
   - Daniel has an instinct that speaks of its energy, and nothing that lets it feel what its thinking uses. Whether it should feel it is left to Ruben; nothing was added.
 - **Observed:** Run once on the test robot, apart from the installed version and without writing anything: 111 calls and 2.9 million tokens sent on 28 November, 237 and 8.4 million on the 29th, 818 and 40.1 million on the 30th at the time of the reading, of which 30 percent were sent in order to wait and 21 percent by the thoughts.
 - **Not verified:** That the official tool goes on storing these counts in the same form.
+
+#### D-73. Only what Daniel does with a memory strengthens it: keeping it and recalling it
+
+- **Date:** 1 December 2026.
+- **Decision:** A memory grows stronger each time Daniel keeps it or recalls it, and by nothing else. An action that names a word of a memory no longer strengthens it. The starting instruction says so, in one sentence that replaces the earlier one.
+- **Reason:** On 1 December 2026 Ruben asked whether memory and context are handled well in Daniel. Measured that day on the test robot, after three days: 88 memories and 15,547 uses, more than 95 percent of them made by actions; every memory used within the last six hours, so that none faded; the strongest were those most touched by the work of the moment. Of the eight memories that spoke of an order or a wish of a human, none was among the eleven given whole at a waking. A rule of the fixed part was deciding in Daniel's place what mattered. Withdrawing it follows D-74.
+- **How it was measured:** The exchanges stored on the test robot were played again, without writing anything, under eight rules: 190 keepings, 91 recalls and 3,240 actions, from 28 November to 1 December. For each rule, two counts over the last two days: how often the memory that Daniel went on to rewrite, and the one it went on to look for, was already among those given whole. With the rule of D-53: 40 percent (31 of 78) and 58 percent (49 of 85), where chance gives about 50. With no action counted: 83 and 61 percent. An action counted once an hour: 51 and 64; once in six hours: 79 and 64; once a day: 82 and 64.
+- **Replaces:** In D-53, the rule by which an action strengthens a memory. What Ruben asked for on 28 November 2026, that Daniel remember what it does regularly better than what it never does, now holds for what it keeps and recalls regularly.
+- **Interpretation:** Mine: what counts as a sign that Daniel needed a memory (it rewrote it, or looked for it). A memory that Daniel looked for is, by that very fact, one it did not have before its eyes: the second count is weaker evidence than the first. A first version of this change kept one use a day for an action; it was set aside after D-74, for the rule that leaves the most to Daniel, since the measure found no gain in the other.
+- **Not verified:** One robot and three days. Nothing was tried over weeks. The uses already counted on a robot are not changed by this decision: on the test robot they would outweigh new uses for weeks. Counting them again from the stored exchanges changes Daniel's memories, and is left to Ruben.
+
+#### D-74. As little as possible is imposed on Daniel, so that it finds the way most useful to it
+
+- **Date:** 1 December 2026.
+- **Decision:** Ruben, on being shown two additions to Daniel's memory: "I want to impose as little as possible on it, so that it finds the way that is most useful to it." The two additions are not made. What the fixed part already imposed without need is withdrawn instead (D-73).
+- **What was set aside:**
+  - A place apart for what must hold for good, above all the orders of humans: memories that do not fade, held in 4,000 characters, given first at each waking, again after each summary of a long waking, and to each thought. It was built and checked, then withdrawn before it was merged (pull request 45, first commit).
+  - A sense of how full the thread of a waking is, so that the instinct of sleep has something to go by. Ruben had asked whether Daniel could write the summary of a long waking itself: it already can, since its last words are a summary of its own and the next waking starts a new thread. It was not built.
+- **Reason:** Daniel had already found ways of its own, with what it has: it put the order of silence at night into the program that plays its sounds, keeps a list of what humans ask and where each request stands, keeps notes on the people who speak to it, and rewrites one memory that says how it lives now. What its own programs print is given to it at each waking and after each action: it can give itself back whatever it chooses.
+- **Consistency with D-45:** The same line, carried from the body to the ways of the mind: Daniel is told the truth about what the loop does, and is not given a means that it can make itself.
+- **Interpretation:** That his sentence sets aside both additions is my reading. Nothing else was changed.
+- **Observed, and kept for later:** With the unmodified official tool (version 2.1.333) and a local stand-in for Anthropic's service, a command named in `--settings` (a hook, `SessionStart` with the matcher `compact`) does run after the tool has summed a thread up, when the tool is called without a screen, and what it prints reaches the model. The tool sums the thread up at 167,000 tokens when the size is set to 200,000.
 
 ### Terminology
 

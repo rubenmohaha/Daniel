@@ -130,42 +130,6 @@ class Waking(unittest.TestCase):
         self.assertTrue(text.endswith(f"\n\nAnd {200 - 3 - len(named)} fainter still."))
 
 
-class Stirred(unittest.TestCase):
-    """What Daniel does brings back the memories that speak of it: they grow stronger."""
-
-    def test_acting_on_what_a_memory_names_makes_it_stronger(self):
-        mind = tempfile.mkdtemp()
-        memories.remember(mind, "eye", "What /dev/video0 gives is a picture of the front.", now=NOW - 10 * DAY)
-        memories.remember(mind, "newer", "Something learnt later and never used.", now=NOW - 9 * DAY)
-        for day in range(8, 1, -1):
-            memories.stirred(mind, "ffmpeg -y -i /dev/video0 -frames 1 /tmp/now.png", now=NOW - day * DAY)
-        text = memories.waking(mind, 10000, now=NOW)
-        self.assertLess(text.index("[eye]"), text.index("[newer]"))
-
-    def test_a_file_is_recognised_by_its_name_alone(self):
-        mind = tempfile.mkdtemp()
-        memories.remember(mind, "voice", "To be heard: python3 /self/say.py 'the words'.", now=NOW - DAY)
-        memories.stirred(mind, "cd /self && python3 say.py hello", now=NOW)
-        self.assertEqual(uses(mind, "voice"), 2)
-
-    def test_a_word_that_many_memories_hold_stirs_none(self):
-        mind = tempfile.mkdtemp()
-        for n in range(memories.RARE + 1):
-            memories.remember(mind, f"program {n}", f"python3 runs the program number{n}.", now=NOW - DAY)
-        memories.stirred(mind, "python3 --version", now=NOW)
-        self.assertEqual([uses(mind, f"program {n}") for n in range(memories.RARE + 1)],
-                         [1] * (memories.RARE + 1))
-
-    def test_actions_in_quick_succession_count_once(self):
-        mind = tempfile.mkdtemp()
-        memories.remember(mind, "eye", "What /dev/video0 gives is a picture.", now=NOW - DAY)
-        for second in range(0, memories.SAME_USE, 10):
-            memories.stirred(mind, "cat /dev/video0", now=NOW + second)
-        self.assertEqual(uses(mind, "eye"), 2)
-        memories.stirred(mind, "cat /dev/video0", now=NOW + memories.SAME_USE)
-        self.assertEqual(uses(mind, "eye"), 3)
-
-
 class Journal(unittest.TestCase):
     """What Daniel does is noted, so that its latest actions come back when it wakes."""
 
